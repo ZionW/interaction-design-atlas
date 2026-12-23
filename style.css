@@ -1,0 +1,172 @@
+/* 版面與配色參考 Grasshopper 2 電池圖鑑（zionw.github.io/grasshopper2-atlas） */
+:root {
+  /* 介面：沿用 Grasshopper 2 圖鑑的色票 */
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #16191d);
+  --panel: light-dark(#f8f9fa, #1b2026);
+  --sink: light-dark(#f1f3f5, #21262c);
+  --ink: light-dark(#212529, #e9ecef);
+  --muted: light-dark(#495057, #adb5bd);
+  --rule: light-dark(#dee2e6, #2c333b);
+  --edge: light-dark(#ced4da, #3a424b);
+  --c: light-dark(#0c8599, #22b8cf);
+  --c-soft: light-dark(#e3fafc, #0e2a30);
+  --accent: light-dark(#0b7285, #3bc9db);
+  --rim: light-dark(#404040, #868e96);
+  --mark: light-dark(#fff3bf, #5c4a00);
+  --warn: light-dark(#fff3bf, #3d3200);
+  --warn-ink: light-dark(#5c3c00, #ffe066);
+  /* 示範畫面：兩種外觀都維持深色，才看得出 LED 的亮度 */
+  --room: oklch(21% 0.018 250);
+  --room-2: oklch(30% 0.02 250);
+  --room-ink: oklch(93% 0.008 240);
+  --room-muted: oklch(74% 0.015 240);
+  --led: oklch(87% 0.16 88);
+  /* 電線 */
+  --w-red: light-dark(oklch(56% 0.2 27), oklch(66% 0.19 27));
+  --w-black: light-dark(oklch(23% 0.02 240), oklch(72% 0.01 240));
+  --w-blue: light-dark(oklch(52% 0.16 250), oklch(68% 0.14 250));
+  --w-green: light-dark(oklch(52% 0.13 150), oklch(70% 0.14 150));
+  --w-orange: oklch(64% 0.16 55);
+  --sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "PingFang TC", "Microsoft JhengHei", monospace;
+}
+* { box-sizing: border-box; }
+html { overflow-x: clip; scroll-padding-top: 1rem; }
+body { margin: 0; overflow-x: clip; background: var(--paper); color: var(--ink); font: 1rem/1.75 var(--sans); }
+.wrap { width: 100%; max-width: 72rem; padding-inline: 1.5rem; }
+.text { max-width: 42rem; }
+h1, h2, h3 { line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: 1.875rem; line-height: 1.25; font-weight: 800; text-wrap: balance; }
+h2 { font-size: 1.375rem; margin-bottom: .75rem; }
+h3 { font-size: 1.0625rem; margin: 1.75rem 0 .5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
+header.wrap { padding-block: 1.25rem 1.5rem; }
+.book { display: none; }
+.lead { font-size: 1.125rem; margin: .75rem 0 0; max-width: 42rem; text-wrap: pretty; }
+section { padding: 2.5rem 0 0; }
+code, pre, output { font-family: var(--mono); }
+:not(pre) > code { font-size: .92em; background: var(--panel); padding: .1em .35em; border-radius: 3px; }
+
+/* 示範：淺色操作區，裡面是深色畫面與參數卡 */
+.demo { background: var(--sink); border-block: 1px solid var(--rule); padding-block: 1.5rem; overflow: clip; }
+.demo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.view, .inside { background: var(--room); color: var(--room-ink); isolation: isolate; overflow: clip; border: 1px solid var(--edge); border-radius: 6px; padding: 1rem 1.25rem 1.25rem; }
+:is(.view, .inside) :focus-visible { outline-color: var(--led); }
+input[type=range] { accent-color: var(--c); height: 1.75rem; cursor: pointer; }
+:is(.view, .inside) input[type=range] { accent-color: var(--led); }
+.read { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: 0; font-size: .9375rem; }
+.read output { font-size: 1.25rem; font-variant-numeric: tabular-nums; display: inline-block; min-width: 3ch; text-align: right; }
+canvas { display: block; width: 100%; height: 6rem; margin-top: 1rem; }
+.key { font-size: .875rem; color: var(--room-muted); margin: .25rem 0 0; }
+.key i { display: inline-block; width: 1.5rem; border-top: 3px solid var(--led); vertical-align: middle; margin-right: .4rem; }
+.key i.t { border-top: 2px dashed var(--room-muted); margin-left: 1.25rem; }
+.controls h2 { font-size: 1.0625rem; margin-bottom: .75rem; }
+.ctl { margin-bottom: .625rem; padding: .45rem .75rem; border: 1px solid var(--rule); border-radius: 8px; background: color-mix(in srgb, var(--paper) 84%, var(--c)); }
+.ctl output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ctl label { display: flex; justify-content: space-between; gap: 1rem; font-size: .9375rem; }
+.ctl input { width: 100%; margin: 0; }
+button { font: 600 .9375rem/1 var(--sans); white-space: nowrap; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer; }
+button:hover { background: var(--sink); }
+:is(.view, .inside) button { background: transparent; color: inherit; border-color: currentColor; }
+:is(.view, .inside) button:hover { background: var(--room-2); }
+button:active { transform: translateY(1px); }
+
+/* 內文 */
+main nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 1.25rem 0 0; padding: 0; }
+main nav a { display: inline-block; padding: .5rem 0; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: .7rem 1rem .7rem 0; border-bottom: 1px solid var(--rule); }
+thead th { font-size: .9375rem; color: var(--muted); }
+.wire { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.wire svg { width: 100%; max-width: 34rem; height: auto; background: var(--panel); border-radius: 6px; }
+.wire text { font-family: var(--sans); font-size: 13px; fill: var(--ink); }
+.dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .5rem; }
+.note { background: var(--panel); padding: 1rem 1.25rem; border-radius: 6px; }
+.note > :last-child { margin: 0; }
+.codebox { margin: 1rem 0 1.5rem; max-width: 52rem; }
+.codebar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+.codebar p { margin: 0; color: var(--muted); font-size: .9375rem; }
+pre { margin: 0; padding: 1.25rem; background: var(--panel); border-radius: 6px; overflow-x: auto; font-size: .875rem; line-height: 1.7; tab-size: 2; }
+pre mark { background: var(--mark); color: inherit; padding: 0 .2em; border-radius: 2px; }
+dl { margin: 0; } dt { font-weight: 700; margin-top: 1.25rem; } dd { margin: .25rem 0 0; }
+li { margin-bottom: .5rem; } ol, ul.b { padding-left: 1.4rem; }
+details { margin: 4rem 0; border-block: 1px solid var(--rule); }
+summary { cursor: pointer; padding: 1.25rem 0; font-weight: 700; font-size: 1.375rem; }
+details[open] { padding-bottom: 2rem; }
+@media (min-width: 72rem) {
+  .demo-grid { grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; }
+    .wire { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: 3rem; }
+}
+
+/* 全站頁首、分類與側邊清單（由 site.js 產生） */
+#ai { margin: 0; padding: .5rem 1.5rem; background: var(--warn); color: var(--warn-ink); font-size: .8125rem; font-weight: 700; line-height: 1.6; }
+.site { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1.5rem; align-items: center; padding: .875rem 1.25rem 0; border-bottom: 1px solid var(--rule); }
+.site .name { margin: 0; font-size: 1.625rem; line-height: 1.2; font-weight: 800; }
+.site .name a { color: inherit; text-decoration: none; }
+.site .sub { margin: .125rem 0 0; font-size: .875rem; color: var(--muted); }
+.site .tabs { grid-column: 1 / -1; display: flex; overflow-x: auto; margin: 0 -1.25rem; scrollbar-width: none; }
+.tabs a { flex: 0 0 auto; display: grid; place-items: center; min-height: 3.25rem; padding: .25rem 1rem; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 700; line-height: 1.25; text-decoration: none; }
+.tabs a:hover { background: var(--panel); }
+.tabs a:focus-visible { outline-offset: -4px; }
+.tabs a[aria-current] { color: var(--accent); border-color: var(--c); }
+#skin::before { content: ""; display: inline-block; width: .625rem; height: .625rem; margin-right: .5rem; border: 2px solid; border-radius: 2px; }
+#skin[aria-pressed=true]::before { background: currentColor; }
+.side { display: none; }
+.side h2 { font-size: .9375rem; margin: 1.125rem .5rem .25rem; }
+.side a, .side span { display: grid; grid-template-columns: .75rem 1fr; column-gap: .625rem; align-items: center; min-height: 2.75rem; padding: .3rem .5rem; border-radius: 6px; line-height: 1.35; font-size: .9375rem; color: var(--ink); text-decoration: none; }
+.side span { color: var(--muted); }
+.side i { width: .6875rem; height: .6875rem; border-radius: 3px; border: 2px solid var(--c); background: var(--c); }
+.side span i { background: none; border-color: var(--edge); }
+.side small { grid-column: 2; font-size: .8125rem; color: var(--muted); }
+.side a:hover { background: var(--panel); }
+.side a[aria-current] { background: var(--c-soft); color: var(--accent); box-shadow: inset 3px 0 var(--c); }
+.side a[aria-current] small { color: var(--accent); }
+.step { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 1.25rem; border-bottom: 1px solid var(--rule); }
+.step a { display: inline-grid; place-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--panel); color: var(--ink); text-decoration: none; white-space: nowrap; font-size: .9375rem; }
+.step a:hover { background: var(--sink); }
+.step a:first-child { margin-right: auto; }
+@media (min-width: 60rem) {
+  body.entry { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: start; }
+  body.entry > * { grid-column: 2; }
+  body.entry > :is(#ai, .site) { grid-column: 1 / -1; }
+  body.entry > .side { display: block; grid-column: 1; grid-row: 3 / span 9; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 0 .5rem 2rem; }
+  body.entry > :is(.step, header.wrap, .demo, main) { border-left: 1px solid var(--rule); }
+}
+
+/* 圖鑑機風格 */
+:root[data-skin=dex] {
+  --paper: light-dark(#fbf6e9, #1d1a1f); --panel: light-dark(#f4ebd6, #28232b); --sink: light-dark(#eadfc4, #231f26);
+  --ink: light-dark(#2a2430, #f3ebdd); --muted: light-dark(#5f5566, #bdb1bd); --rule: light-dark(#dccfb4, #3d3640); --edge: light-dark(#a89874, #6a5f6d);
+  --c: light-dark(#c43d12, #ff8a5c); --c-soft: light-dark(#fde0cf, #4a2416); --accent: light-dark(#a8320c, #ffa27d); --rim: light-dark(#3b3340, #a396a6);
+  --shell: light-dark(#c43d12, #7a2a11); --shell-2: light-dark(#8f2a0a, #4b1807); --lcd: #dfe9c0; --key: light-dark(#fffaf0, #332c36); --out: light-dark(#2a2430, #0e0c10);
+  .site { background: var(--shell); color: #fff; border: 0; }
+  .site .sub { color: #ffe3d6; }
+  .site .tabs { background: var(--shell-2); gap: .375rem; padding: .5rem 1.25rem .625rem; }
+  .tabs a { min-height: 2.875rem; border-radius: 8px; background: var(--key); color: var(--ink); border-bottom: 5px solid var(--k, var(--muted)); }
+  .tabs a:hover { background: var(--sink); }
+  .tabs a[aria-current] { background: var(--k, #495057); color: #fff; border-color: #fff; }
+  .site :focus-visible { outline-color: #fff; }
+  :is(#skin, .step a, .controls button, .copy) { border: 2px solid var(--out); border-radius: 10px; background: var(--key); color: var(--ink); box-shadow: 0 3px var(--out); }
+  :is(#skin, .step a, .controls button, .copy):hover { background: var(--sink); }
+  :is(#skin, .step a, .controls button, .copy):active { transform: translateY(2px); box-shadow: 0 1px var(--out); }
+  .side i { border-radius: 50%; }
+  .side small::before { content: "No." attr(data-no) "  "; font-family: var(--mono); font-weight: 700; }
+  .demo { border-bottom: 4px solid var(--rim); }
+  .ctl { background: var(--key); border: 2px solid var(--rim); }
+  .ctl output { font-family: var(--mono); }
+  .view, .inside { border: 12px solid #2f2935; border-radius: 18px 18px 34px 18px; }
+  main h2 { border-bottom: 3px solid var(--rim); padding-bottom: .35rem; }
+  main .card { border: 2px solid var(--rim); border-left: 8px solid var(--k, var(--rim)); border-radius: 14px 14px 26px 14px; background: var(--key); padding: .75rem; }
+  main a.card:hover { background: var(--c-soft); }
+  .card::before { content: "No." attr(data-no); grid-column: 1 / -1; font: 700 .8125rem/1 var(--mono); color: var(--muted); }
+  .card svg { border: 2px solid #3b3340; border-radius: 8px; background: var(--lcd); }
+}
+[data-k="1"] { --k: #1864ab; } [data-k="2"] { --k: #2b6e1f; } [data-k="3"] { --k: #a61e4d; }
+@media (max-width: 30rem) {
+  .wrap { padding-inline: 1.25rem; }
+  .view, .inside { padding-inline: .75rem; }
+  :root[data-skin=dex] :is(.view, .inside) { border-width: 8px; }
+}

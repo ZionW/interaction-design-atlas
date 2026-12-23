@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>按鈕切換燈光模式｜互動設計圖鑑</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.stage { position: relative; display: flex; justify-content: space-evenly; align-items: center; height: 14rem; }
+.lamp { position: relative; width: 5rem; }
+.lamp svg { display: block; width: 100%; }
+.glow { position: absolute; left: 50%; top: 35%; width: 28rem; height: 28rem; margin: -14rem 0 0 -14rem; border-radius: 50%; background: radial-gradient(closest-side, var(--led), transparent); opacity: 0; pointer-events: none; z-index: -1; }
+#push { width: 8rem; height: 8rem; padding: 0; border: 0; border-radius: 10px; background: var(--room-2); display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+#push span { display: grid; place-items: center; width: 5.25rem; height: 5.25rem; border-radius: 50%; background: var(--room-muted); color: var(--room); font-size: 1.125rem; }
+#push:active { transform: none; }
+#push.down span { transform: scale(.92); background: var(--room-ink); }
+.modes { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; padding: 0; margin: 0 0 .5rem; color: var(--room-muted); }
+.modes li { margin: 0; padding: .1rem 0; border-bottom: 3px solid transparent; }
+.modes li[aria-current] { color: var(--room-ink); font-weight: 700; border-color: var(--led); }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+
+<header class="wrap">
+  <p class="book"><a href="index.html">互動設計圖鑑</a></p>
+  <h1>按鈕切換燈光模式</h1>
+  <p class="lead">每按一下按鈕，LED 就換一種模式：關、恆亮、閃爍、漸亮漸暗。</p>
+</header>
+
+<div class="demo">
+  <div class="wrap demo-grid">
+    <div class="view">
+      <div class="stage">
+        <div class="lamp" aria-hidden="true"><div class="glow" id="glow"></div>
+          <svg viewBox="0 0 60 110"><path d="M21 70v40M39 70v32" stroke="var(--room-muted)" stroke-width="3"/><path d="M12 62V28a18 18 0 0 1 36 0v34z" id="bulb" fill="var(--led)"/><path d="M8 60h44v11H8z" fill="var(--room-muted)"/></svg>
+        </div>
+        <button type="button" id="push" aria-label="按鈕，按一下切換模式"><span>按</span></button>
+      </div>
+      <ol class="modes" id="modes"><li>關</li><li>恆亮</li><li>閃爍</li><li>漸亮漸暗</li></ol>
+      <p class="read"><span>LED 亮度 <output id="oB">0</output> / 255</span><span>剛才那一下被算成 <output id="oN">0</output> 次</span></p>
+      <canvas id="chart" role="img" aria-label="按下後的接點訊號，以及程式判定的按鈕狀態"></canvas>
+      <p class="key"><i class="t" style="margin-left:0;border-top-style:solid"></i>接點訊號（模擬）<i style="margin-left:1.25rem"></i>程式判定的狀態</p>
+      <p class="key">圖表範圍：按下後 <span id="oW">60</span> 毫秒。線往下代表按下。</p>
+    </div>
+    <div class="controls">
+      <h2>按按鈕，再改改看參數</h2>
+      <div class="ctl"><label for="DEBOUNCE_MS">訊號要穩定多久才算數 <output data-o="DEBOUNCE_MS"></output></label><input type="range" id="DEBOUNCE_MS" min="0" max="200" step="5" value="30"></div>
+      <div class="ctl"><label for="BLINK_MS">閃爍時，亮和暗各多久 <output data-o="BLINK_MS"></output></label><input type="range" id="BLINK_MS" min="200" max="2000" step="50" value="500"></div>
+      <div class="ctl"><label for="FADE_MS">從暗到亮的時間 <output data-o="FADE_MS"></output></label><input type="range" id="FADE_MS" min="300" max="5000" step="100" value="1500"></div>
+      <div class="ctl"><label for="BRIGHTNESS">最大亮度 <output data-o="BRIGHTNESS"></output></label><input type="range" id="BRIGHTNESS" min="5" max="255" step="5" value="255"></div>
+      <button type="button" id="reset">恢復預設值</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav aria-label="本頁內容"><ul>
+    <li><a href="#use">用在哪裡</a></li><li><a href="#wire">接線</a></li><li><a href="#code">程式</a></li><li><a href="#tune">調整參數</a></li><li><a href="#fix">沒反應時</a></li><li><a href="#task">練習</a></li><li><a href="#more">進階</a></li>
+  </ul></nav>
+
+  <section id="use" class="text">
+    <h2>用在哪裡</h2>
+    <p>適合使用者要自己決定結果的裝置，例如桌燈、展場的播放切換、模型的燈光展示。按下去有觸感，使用者知道自己按到了。</p>
+    <p>模式最好在四種以內。再多的話，使用者記不住順序，按過頭還得再繞一圈。模式很多時，改用旋鈕或多顆按鈕。</p>
+  </section>
+
+  <section id="wire">
+    <h2>材料與接線</h2>
+    <p class="text">零件都來自「黃信惠的瘋狂教室 Arduino 套件包」：Leonardo 相容板、按鈕一顆、LED 一顆、電阻一顆、麵包板和連接線。</p>
+    <div class="wire">
+      <svg viewBox="0 0 420 310" role="img" aria-labelledby="wt"><title id="wt">Leonardo 接按鈕與 LED 的接線圖，內容與旁邊的表格相同</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path d="M130 85H335V100" stroke="var(--w-blue)"/><path d="M130 155H335V140" stroke="var(--w-black)"/>
+          <path d="M130 215H335V222" stroke="var(--w-orange)"/><path d="M130 275H335V268" stroke="var(--w-black)"/>
+        </g>
+        <rect x="14" y="30" width="116" height="266" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="28" y="54" font-weight="700">Leonardo</text>
+        <g text-anchor="end"><text x="118" y="90">4</text><text x="118" y="160">GND</text><text x="118" y="220">9</text><text x="118" y="280">GND</text></g>
+        <rect x="315" y="100" width="40" height="40" rx="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="335" cy="120" r="11" fill="var(--ink)"/>
+        <text x="364" y="125" font-weight="700">按鈕</text>
+        <rect x="185" y="206" width="60" height="18" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="215" y="197" text-anchor="middle">220Ω 電阻</text>
+        <path d="M322 222h26l-13 23z" fill="var(--led)" stroke="var(--ink)" stroke-width="1.5"/><path d="M322 245h26M335 245v23" stroke="var(--ink)" stroke-width="2.5"/>
+        <text x="356" y="226">長腳</text><text x="356" y="246" font-weight="700">LED</text><text x="356" y="266">短腳</text>
+      </svg>
+      <div>
+        <table>
+          <thead><tr><th scope="col">從 Leonardo</th><th scope="col">接到</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--w-blue)"></span>4</td><td>按鈕的一隻腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>按鈕的另一隻腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-orange)"></span>9</td><td>電阻，再接 LED 長腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>LED 短腳</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note text" style="margin-top:1.5rem">
+      <p>先拔掉 USB 線再接線。圖上的腳位順序經過整理，請看板子上印的字。</p>
+      <p>套件的按鈕是兩隻腳，不分方向。如果你用的是四隻腳的按鈕，接對角的兩隻腳最不容易接錯。</p>
+      <p>按鈕不需要另外接電阻，程式會啟用板子內建的電阻。LED 仍然要串電阻。</p>
+    </div>
+  </section>
+
+  <section id="code">
+    <h2>程式</h2>
+    <div class="text">
+      <p>在 Arduino IDE 的「工具 → 開發板」選 <strong>Arduino Leonardo</strong>，再到「工具 → 序列埠」選擇板子。分三步上傳，每一步先確認結果。</p>
+      <h3>第一步：讀到按鈕</h3>
+      <p>上傳後打開序列埠監控視窗，速率選 9600。沒按時顯示 1，按住時顯示 0。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>顯示按鈕的狀態</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="button_1_read" data-boards="leonardo">const int BUTTON_PIN = 4;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+}
+
+void loop() {
+  Serial.println(digitalRead(BUTTON_PIN));
+  delay(50);
+}
+</code></pre></div>
+    <p class="text">按下時是 0，和直覺相反。<code>INPUT_PULLUP</code> 讓腳位平常維持在高電位（1），按下按鈕會把腳位接到 GND，所以變成 0。程式裡寫成 <code>HIGH</code> 和 <code>LOW</code>。</p>
+
+    <div class="text"><h3>第二步：按一下開，再按一下關</h3>
+      <p>上傳後快速按 20 次，留意有沒有哪一次燈沒有照預期切換。</p></div>
+    <div class="codebox"><div class="codebar"><p>最簡單的開關，會偶爾出錯</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="button_2_toggle" data-boards="leonardo">const int BUTTON_PIN = 4;
+const int LED_PIN = 9;
+
+int lastReading = HIGH;
+bool isOn = false;
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  int reading = digitalRead(BUTTON_PIN);
+  if (reading == LOW &amp;&amp; lastReading == HIGH) {  // 剛剛按下的那一刻
+    isOn = !isOn;
+    digitalWrite(LED_PIN, isOn ? HIGH : LOW);
+  }
+  lastReading = reading;
+}
+</code></pre></div>
+    <p class="text">按鈕裡的金屬片接觸時會彈跳，幾毫秒內開開關關好幾次，板子可能把一下當成好幾下。每顆按鈕的情況不同，你的可能很少出錯。把本頁上方的「訊號要穩定多久才算數」調到 0，再按幾下，就能看到這個問題。</p>
+
+    <div class="text"><h3>第三步：切換四種模式</h3>
+      <p>加入防彈跳，並用一個數字記住目前的模式。標色的參數會跟著本頁上方的滑桿改變。</p></div>
+    <div class="codebox"><div class="codebar"><p>完整程式，已套用你的參數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="button_3_final" data-boards="leonardo">const int BUTTON_PIN = 4;
+const int LED_PIN = 9;
+
+// ---- 調整這四個數字 ----
+const int DEBOUNCE_MS = <mark data-p="DEBOUNCE_MS">30</mark>;  // 訊號要穩定多久才算數
+const int BLINK_MS = <mark data-p="BLINK_MS">500</mark>;    // 閃爍時，亮和暗各多久
+const int FADE_MS = <mark data-p="FADE_MS">1500</mark>;    // 從暗到亮的時間
+const int BRIGHTNESS = <mark data-p="BRIGHTNESS">255</mark>;  // 最大亮度，0 到 255
+
+const int MODE_COUNT = 4;
+int mode = 0;                  // 0 關、1 恆亮、2 閃爍、3 漸亮漸暗
+unsigned long modeStart = 0;   // 進入這個模式的時間
+
+int buttonState = HIGH;        // 確認過的按鈕狀態
+int lastReading = HIGH;        // 上一次讀到的訊號
+unsigned long lastChange = 0;  // 訊號上一次改變的時間
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void checkButton() {
+  int reading = digitalRead(BUTTON_PIN);
+  if (reading != lastReading) {  // 訊號有變，重新計時
+    lastReading = reading;
+    lastChange = millis();
+  }
+  if (reading != buttonState &amp;&amp; millis() - lastChange &gt;= DEBOUNCE_MS) {
+    buttonState = reading;
+    if (buttonState == LOW) {    // 確認按下，換下一個模式
+      mode = (mode + 1) % MODE_COUNT;
+      modeStart = millis();
+    }
+  }
+}
+
+int ledLevel() {
+  unsigned long t = millis() - modeStart;
+  if (mode == 1) return BRIGHTNESS;
+  if (mode == 2) return (t / BLINK_MS) % 2 == 0 ? BRIGHTNESS : 0;
+  if (mode == 3) {
+    long p = t % (2L * FADE_MS);
+    if (p &gt; FADE_MS) p = 2L * FADE_MS - p;  // 過了一半就往回走
+    return BRIGHTNESS * p / FADE_MS;
+  }
+  return 0;
+}
+
+void loop() {
+  checkButton();
+  analogWrite(LED_PIN, ledLevel());
+}
+</code></pre></div>
+    <p class="text">這段程式沒有用 <code>delay()</code>。<code>delay()</code> 執行時，板子不會讀按鈕，燈在閃爍時就可能按了沒反應。改用 <code>millis()</code> 計算「已經過了多久」，燈和按鈕就能同時運作。</p>
+  </section>
+
+  <section id="tune" class="text">
+    <h2>調整參數</h2>
+    <table>
+      <thead><tr><th scope="col">參數</th><th scope="col">改了會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><code>DEBOUNCE_MS</code></td><td>設成 0，一下可能被算成好幾下。超過 100，快速按一下可能完全沒反應。通常從 20 到 50 開始試。</td></tr>
+        <tr><td><code>BLINK_MS</code></td><td>500 是每秒閃一次。不要低於 200：每秒閃爍超過三次，可能引發光敏性癲癇。</td></tr>
+        <tr><td><code>FADE_MS</code></td><td>這是單程時間，一次完整的漸亮漸暗要花兩倍。超過 3000 時，變化很難立刻察覺。</td></tr>
+        <tr><td><code>BRIGHTNESS</code></td><td>255 在桌上近看可能刺眼。暗的展間裡，30 左右常常就夠清楚。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="fix" class="text">
+    <h2>沒反應時</h2>
+    <dl>
+      <dt>第一步一直顯示 1</dt><dd>按鈕沒有接通。確認一隻腳接 4、另一隻接 GND，並把按鈕壓到底插緊。</dd>
+      <dt>第一步一直顯示 0</dt><dd>4 和 GND 直接連在一起了。常見原因是按鈕的兩隻腳插在麵包板的同一排，或四腳按鈕接到本來就相通的兩隻腳。</dd>
+      <dt>沒按也會亂跳</dt><dd>檢查 <code>pinMode</code> 寫的是 <code>INPUT_PULLUP</code>，不是 <code>INPUT</code>。</dd>
+      <dt>按一下跳過好幾個模式</dt><dd>把 <code>DEBOUNCE_MS</code> 加大，每次加 10。</dd>
+      <dt>切到漸亮漸暗時，好像沒反應</dt><dd>這個模式從全暗開始，要等一下才看得到光。把 <code>FADE_MS</code> 改小就會明顯一些。</dd>
+      <dt>LED 完全不亮</dt><dd>先多按幾下，開機時的模式是「關」。還是不亮，就把 LED 轉向，長腳要在電阻那一側。</dd>
+    </dl>
+  </section>
+
+  <section id="task" class="text">
+    <h2>練習</h2>
+    <ol>
+      <li><strong>加一種模式：</strong>快閃兩下、停一秒，重複進行。提示：先改 <code>MODE_COUNT</code>，再到 <code>ledLevel()</code> 加一行 <code>if (mode == 4)</code>。快閃時亮和暗各留 200 毫秒以上。</li>
+      <li><strong>改掉開頭的黑暗：</strong>讓漸亮漸暗從最亮開始，按下後馬上看得到變化。</li>
+      <li><strong>設計按鈕：</strong>用紙板替按鈕做一個外殼，不寫任何文字，讓第一次看到的人知道可以按、也知道要按哪裡。找兩個人試用。</li>
+    </ol>
+  </section>
+
+  <details id="more">
+    <summary>進階筆記</summary>
+    <div class="text">
+      <h3>長按關燈</h3>
+      <p>短按要等到放開才能判定，因為按下的當下還不知道會不會變成長按。所以短按的反應會比原本慢一點。長按則在時間到的那一刻就執行，不必等放開，使用者才知道已經成立。</p>
+      <p>雙擊還會再多一段等待：第一下放開後，要先等約 250 毫秒，確定沒有第二下，才能執行單擊。單擊很重要時，不要加雙擊。</p>
+      <h3>改用 ESP32</h3>
+      <p>接法相同，按鈕仍然接到 GND。以最常見的 ESP32 開發板來說，GPIO 34 到 39 沒有內建上拉電阻，不能直接用 <code>INPUT_PULLUP</code>；GPIO 0、2、12、15 會影響開機，也不要接按鈕。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>ESP32：短按換模式，長按關燈</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="button_4_esp32" data-boards="esp32">const int BUTTON_PIN = 25;
+const int LED_PIN = 27;
+
+const int DEBOUNCE_MS = 30;
+const int LONG_MS = 800;
+const int BLINK_MS = 500;
+const int FADE_MS = 1500;
+const int BRIGHTNESS = 255;
+
+const int MODE_COUNT = 4;
+int mode = 0;
+unsigned long modeStart = 0;
+
+int buttonState = HIGH;
+int lastReading = HIGH;
+unsigned long lastChange = 0;
+unsigned long pressStart = 0;
+bool longHandled = false;
+
+void setMode(int m) {
+  mode = m;
+  modeStart = millis();
+}
+
+void checkButton() {
+  int reading = digitalRead(BUTTON_PIN);
+  if (reading != lastReading) {
+    lastReading = reading;
+    lastChange = millis();
+  }
+  if (reading != buttonState &amp;&amp; millis() - lastChange &gt;= DEBOUNCE_MS) {
+    buttonState = reading;
+    if (buttonState == LOW) {
+      pressStart = millis();
+      longHandled = false;
+    } else if (!longHandled) {
+      setMode((mode + 1) % MODE_COUNT);  // 放開時才確定是短按
+    }
+  }
+  if (buttonState == LOW &amp;&amp; !longHandled &amp;&amp; millis() - pressStart &gt;= LONG_MS) {
+    longHandled = true;
+    setMode(0);
+  }
+}
+
+int ledLevel() {
+  unsigned long t = millis() - modeStart;
+  if (mode == 1) return BRIGHTNESS;
+  if (mode == 2) return (t / BLINK_MS) % 2 == 0 ? BRIGHTNESS : 0;
+  if (mode == 3) {
+    long p = t % (2L * FADE_MS);
+    if (p &gt; FADE_MS) p = 2L * FADE_MS - p;
+    return BRIGHTNESS * p / FADE_MS;
+  }
+  return 0;
+}
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  checkButton();
+  analogWrite(LED_PIN, ledLevel());
+}
+</code></pre></div>
+    <div class="text">
+      <h3>放到展場</h3>
+      <ul class="b">
+        <li><strong>按鈕的線很長：</strong>長線容易收到雜訊而誤觸。在板子端加一顆 4.7kΩ 到 10kΩ 的電阻，從按鈕腳位接到電源（Leonardo 接 5V，ESP32 接 3.3V），並讓訊號線和 GND 線絞在一起。</li>
+        <li><strong>斷電後記住模式：</strong>Leonardo 可以存在 EEPROM，每個位置約可寫入十萬次，只在模式改變時寫入。ESP32 用 Preferences。</li>
+        <li><strong>自動回到初始模式：</strong>上一位觀眾離開後，裝置會停在他選的模式。加上「三分鐘沒人按就回到預設」，下一位的起點才會一致。</li>
+        <li><strong>耐用度：</strong>套件的小按鈕適合測試。給大量觀眾按的裝置，改用有螺紋、能鎖在面板上的大型按鈕，接法相同。</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<script src="common.js"></script>
+<script>
+const unit = { DEBOUNCE_MS: v => v + ' 毫秒', BLINK_MS: v => (v / 1000).toFixed(2) + ' 秒', FADE_MS: v => (v / 1000).toFixed(1) + ' 秒', BRIGHTNESS: v => v };
+const P = bindParams(unit);
+
+// 以 1 毫秒為單位模擬第三步的 Arduino 程式。HIGH = 1，LOW = 0
+let t = 0, contact = 1, edges = [];
+let mode = 0, modeStart = 0, buttonState = 1, lastReading = 1, lastChange = 0;
+let count = 0, rec = [];
+
+// 接點彈跳：改變後在幾毫秒內來回數次，最後才停在 to
+function bounce(to, times) {
+  let at = Math.max(t, edges.length ? edges.at(-1)[0] : 0) + 1;
+  edges.push([at, to]);
+  for (let i = 0; i < times; i++) {
+    edges.push([at += 1 + Math.floor(Math.random() * 3), 1 - to]);
+    edges.push([at += 1 + Math.floor(Math.random() * 2), to]);
+  }
+}
+function tick() {
+  t++;
+  while (edges.length && edges[0][0] <= t) contact = edges.shift()[1];
+  if (contact !== lastReading) { lastReading = contact; lastChange = t; }
+  if (contact !== buttonState && t - lastChange >= P.DEBOUNCE_MS) {
+    buttonState = contact;
+    if (buttonState === 0) { mode = (mode + 1) % 4; modeStart = t; count++; }
+  }
+  if (rec.length < 400) rec.push([contact, buttonState]);
+}
+function ledLevel() {
+  const e = t - modeStart;
+  if (mode === 1) return P.BRIGHTNESS;
+  if (mode === 2) return Math.floor(e / P.BLINK_MS) % 2 === 0 ? P.BRIGHTNESS : 0;
+  if (mode === 3) {
+    let p = e % (2 * P.FADE_MS);
+    if (p > P.FADE_MS) p = 2 * P.FADE_MS - p;
+    return Math.trunc(P.BRIGHTNESS * p / P.FADE_MS);
+  }
+  return 0;
+}
+
+// 把模擬時間推進到現在。分頁切到背景後回來，最多補一秒，避免一次跑太多步
+let simulatedTo = performance.now();
+function advance(now) {
+  const steps = Math.min(1000, Math.floor(now - simulatedTo));
+  if (steps <= 0) return;
+  for (let i = 0; i < steps; i++) tick();
+  simulatedTo = steps === 1000 ? now : simulatedTo + steps;
+}
+
+let down = false, pointer = false, downAt = 0, timer = 0;
+function press() {
+  if (down) return;
+  advance(performance.now());
+  down = true; downAt = performance.now(); count = 0; rec = [];
+  bounce(0, 3); $('push').classList.add('down');
+}
+// 觸控板輕點可能只有幾毫秒，實體按鈕不會這麼短，所以每次至少按住 100 毫秒
+function release() {
+  if (!down) return;
+  clearTimeout(timer);
+  const wait = 100 - (performance.now() - downAt);
+  if (wait > 0) { timer = setTimeout(release, wait); return; }
+  advance(performance.now());
+  down = false; bounce(1, 2); $('push').classList.remove('down');
+}
+const push = $('push'), isKey = e => e.key === ' ' || e.key === 'Enter';
+push.addEventListener('pointerdown', e => { if (e.button) return; pointer = true; push.setPointerCapture(e.pointerId); press(); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) push.addEventListener(n, release);
+push.addEventListener('keydown', e => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) press(); } });
+push.addEventListener('keyup', e => { if (isKey(e)) { e.preventDefault(); release(); } });
+// 螢幕報讀等輔助工具只會送出 click，補上一次完整的按放
+push.addEventListener('click', () => { if (!pointer) { press(); release(); } pointer = false; });
+
+const cv = $('chart'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+const cLed = css.getPropertyValue('--led'), cDim = css.getPropertyValue('--room-muted');
+function lane(i, win, w, top, h) {
+  const y = v => top + (v ? 0 : h), last = Math.min(rec.length, win);
+  g.beginPath(); g.moveTo(0, y(1));
+  let prev = 1;
+  for (let k = 0; k < last; k++) {
+    const x = k / win * w;
+    if (rec[k][i] !== prev) { g.lineTo(x, y(prev)); g.lineTo(x, y(rec[k][i])); prev = rec[k][i]; }
+  }
+  g.lineTo(rec.length ? last / win * w : w, y(prev)); g.stroke();
+}
+function frame(now) {
+  advance(now);
+  const level = ledLevel(), seen = Math.pow(level / 255, 1 / 2.2);  // PWM 轉成眼睛看到的亮度
+  $('glow').style.opacity = seen * .7;
+  $('bulb').style.opacity = .18 + seen * .82;
+  $('oB').textContent = level;
+  $('oN').textContent = count;
+  [...$('modes').children].forEach((li, i) => li.toggleAttribute('aria-current', i === mode));
+  const win = Math.max(60, Math.round(P.DEBOUNCE_MS * 1.5 + 20));
+  $('oW').textContent = win;
+  const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = cDim; g.lineWidth = 1.5; lane(0, win, w, 6, h / 2 - 18);
+  g.strokeStyle = cLed; g.lineWidth = 2.5; lane(1, win, w, h / 2 + 8, h / 2 - 18);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

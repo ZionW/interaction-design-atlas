@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>距離控制指針轉動｜互動設計圖鑑</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="05-servo-inside.css">
+<style>
+.dial { display: block; width: min(100%, 27rem); margin: 0 auto; }
+.dial text { font: 13px var(--mono); fill: var(--room-muted); }
+.stage { position: relative; height: 9.5rem; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.floor { position: absolute; inset: auto 0 4.25rem; border-top: 2px solid var(--room-2); }
+.sensor { position: absolute; left: 0; bottom: 4.25rem; width: 1.75rem; }
+.sensor svg, .hand svg { display: block; width: 100%; }
+.track { position: absolute; left: 1.75rem; right: 1.5rem; bottom: 0; height: 100%; }
+.hand { position: absolute; bottom: 4.6rem; width: 2.25rem; }
+.pin { position: absolute; bottom: 4.25rem; height: 4.9rem; border-left: 1px dashed var(--room-muted); }
+.tick { position: absolute; bottom: 2.4rem; transform: translateX(-50%); font: .8125rem var(--mono); color: var(--room-muted); }
+#pos { position: absolute; bottom: .4rem; left: -.6rem; width: calc(100% + 1.2rem); margin: 0; }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+
+<header class="wrap">
+  <p class="book"><a href="index.html">互動設計圖鑑</a></p>
+  <h1>距離控制指針轉動</h1>
+  <p class="lead">用超音波感測器量手的距離，伺服馬達把指針轉到對應的角度。</p>
+</header>
+
+<div class="demo">
+  <div class="wrap demo-grid">
+    <div class="view">
+      <svg class="dial" viewBox="0 0 360 196" role="img" aria-label="半圓形刻度盤，指針角度由手的距離決定">
+        <path d="M30 176a150 150 0 0 1 300 0" fill="none" stroke="var(--room-2)" stroke-width="2"/>
+        <g id="ticks" stroke="var(--room-muted)" stroke-width="2"></g><g id="labels" text-anchor="middle"></g>
+        <path id="ghost" d="M180 176H272" stroke="var(--room-muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <path id="needle" d="M160 170h20l95 5v2l-95 5h-20z" fill="var(--led)"/>
+        <circle cx="180" cy="176" r="13" fill="var(--room-muted)"/><circle cx="180" cy="176" r="4" fill="var(--room)"/>
+      </svg>
+      <div class="stage" id="stage">
+        <div class="floor"></div>
+        <div class="sensor" aria-hidden="true"><svg viewBox="0 0 28 60"><path d="M0 4h14v56H0z" fill="var(--room-2)"/><path d="M14 9h13v18H14zM14 34h13v18H14z" fill="var(--room-muted)"/></svg></div>
+        <div class="track" id="track">
+          <div class="pin" id="pinNear"></div><div class="pin" id="pinFar"></div>
+          <div class="hand" id="hand" aria-hidden="true"><svg viewBox="0 0 36 72"><g fill="none" stroke="var(--room-ink)" stroke-linecap="round" stroke-linejoin="round"><path d="M5 38V14M11.5 38V7M18 38V5M24.5 38V10" stroke-width="5.2"/><path d="M27 46l6-9" stroke-width="5.2"/></g><path d="M2.4 34h24.7l2.5 10-6.6 14v14H8V58L2.4 48z" fill="var(--room-ink)"/></svg></div>
+          <span class="tick" style="left:0">0</span><span class="tick" style="left:25%">25</span><span class="tick" style="left:50%">50</span><span class="tick" style="left:75%">75</span><span class="tick" style="left:100%">100</span>
+          <input type="range" id="pos" min="2" max="100" value="40" aria-label="手與感測器的距離，單位公分">
+        </div>
+      </div>
+      <p class="read"><span>讀到 <output id="oCm">40</output> cm</span><span>目標 <output id="oT">90</output> 度</span><span>指針 <output id="oA">90</output> 度</span></p>
+      <canvas id="chart" role="img" aria-label="最近六秒的目標角度與指針角度"></canvas>
+      <p class="key"><i></i>指針角度<i class="t"></i>目標角度</p>
+      <p class="key">示範的讀數會隨機多 1 公分，模擬感測器的跳動。</p>
+    </div>
+    <div class="controls">
+      <h2>拖動手，再改改看參數</h2>
+      <div class="ctl"><label for="NEAR_CM">最近的距離 <output data-o="NEAR_CM"></output></label><input type="range" id="NEAR_CM" min="5" max="60" step="5" value="10"></div>
+      <div class="ctl"><label for="FAR_CM">最遠的距離 <output data-o="FAR_CM"></output></label><input type="range" id="FAR_CM" min="20" max="100" step="5" value="70"></div>
+      <div class="ctl"><label for="DEG_PER_SEC">轉動速度 <output data-o="DEG_PER_SEC"></output></label><input type="range" id="DEG_PER_SEC" min="20" max="400" step="20" value="120"></div>
+      <div class="ctl"><label for="DEAD_ZONE">差幾度以內不動 <output data-o="DEAD_ZONE"></output></label><input type="range" id="DEAD_ZONE" min="0" max="15" step="1" value="4"></div>
+      <button type="button" id="reset">恢復預設值</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav aria-label="本頁內容"><ul>
+    <li><a href="#use">用在哪裡</a></li><li><a href="#inside">伺服馬達內部</a></li><li><a href="#wire">接線</a></li><li><a href="#code">程式</a></li><li><a href="#tune">調整參數</a></li><li><a href="#fix">沒反應時</a></li><li><a href="#task">練習</a></li><li><a href="#more">進階</a></li>
+  </ul></nav>
+
+  <section id="use" class="text">
+    <h2>用在哪裡</h2>
+    <p>適合用實際的動作顯示數值，例如指針儀表、會開合的紙花、會轉向的箭頭。不需要螢幕，遠處也看得到變化。</p>
+    <p>不適合需要安靜或一直轉圈的情況。伺服馬達轉動時有齒輪聲，而且套件裡的這一種最多只能轉 180 度。要連續旋轉，改用直流馬達或步進馬達。</p>
+  </section>
+
+  <section id="inside">
+    <h2>伺服馬達內部</h2>
+    <p class="text">這是打開外殼、把上層齒輪抬高後的樣子。改變指定角度，看馬達轉到哪裡才停。</p>
+    <div class="demo iso inside">
+      <div class="iso-plate" id="inPlate"></div>
+      <div class="bar"><label for="inTurn">指定角度<input type="range" id="inTurn" min="10" max="170" value="90"></label><button type="button" id="inTour">自動示範</button></div>
+      <p class="read"><span>指定 <output id="inWant" aria-live="off"></output> 度</span><span>目前 <output id="inNow" aria-live="off"></output> 度</span><span>馬達 <output id="inState" aria-live="off"></output></span></p>
+      <p class="key">電壓 低<span class="volt"></span>高</p>
+    </div>
+    <div class="text">
+      <ol>
+        <li><strong>馬達和齒輪：</strong>馬達轉得快但力氣小。經過齒輪減速，輸出軸轉得慢，力氣變大。</li>
+        <li><strong>可變電阻：</strong>裝在輸出軸下方，跟著軸一起轉。它的電壓代表目前的角度，和旋鈕條目裡的零件是同一種。</li>
+        <li><strong>電路板：</strong>比較指定角度和目前角度。兩者不同就讓馬達轉動，相同就停止。</li>
+      </ol>
+      <p>所以程式只需要說「轉到 90 度」，不必計算馬達要轉多久。圖中的動作比實際慢，齒輪也省略了幾組。</p>
+    </div>
+  </section>
+
+  <section id="wire">
+    <h2>材料與接線</h2>
+    <p class="text">零件都來自「黃信惠的瘋狂教室 Arduino 套件包」：Leonardo 相容板、超音波測距模組、180 度伺服馬達、麵包板和杜邦線。另外準備厚紙板和雙面膠做指針。</p>
+    <div class="wire">
+      <svg viewBox="0 0 420 390" role="img" aria-labelledby="wt"><title id="wt">Leonardo 接超音波模組與伺服馬達的接線圖，內容與旁邊的表格相同</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path d="M130 75H300" stroke="var(--w-red)"/><path d="M130 110H300" stroke="var(--w-blue)"/><path d="M130 145H300" stroke="var(--w-green)"/><path d="M130 180H300" stroke="var(--w-black)"/>
+          <path d="M130 275H300" stroke="var(--w-red)"/><path d="M130 310H300" stroke="var(--w-orange)"/><path d="M130 345H300" stroke="var(--w-black)"/>
+        </g>
+        <rect x="14" y="30" width="116" height="338" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="28" y="54" font-weight="700">Leonardo</text>
+        <g text-anchor="end"><text x="118" y="80">5V</text><text x="118" y="115">8</text><text x="118" y="150">7</text><text x="118" y="185">GND</text><text x="118" y="280">5V</text><text x="118" y="315">9</text><text x="118" y="350">GND</text></g>
+        <g fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"><rect x="300" y="30" width="106" height="174" rx="6"/><rect x="300" y="230" width="106" height="138" rx="6"/></g>
+        <text x="312" y="54" font-weight="700">超音波模組</text>
+        <text x="312" y="80">VCC</text><text x="312" y="115">Trig</text><text x="312" y="150">Echo</text><text x="312" y="185">GND</text>
+        <text x="312" y="254" font-weight="700">伺服馬達</text>
+        <text x="312" y="280">紅線</text><text x="312" y="315">橘線</text><text x="312" y="350">棕線</text>
+      </svg>
+      <div>
+        <table>
+          <thead><tr><th scope="col">從 Leonardo</th><th scope="col">接到</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--w-red)"></span>5V</td><td>超音波 VCC、伺服馬達紅線</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-blue)"></span>8</td><td>超音波 Trig</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-green)"></span>7</td><td>超音波 Echo</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-orange)"></span>9</td><td>伺服馬達橘線（訊號）</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>超音波 GND、伺服馬達棕線</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note text" style="margin-top:1.5rem">
+      <p>先拔掉 USB 線再接線。5V 和 GND 各要分給兩個零件，先接到麵包板的長排，再分出去。</p>
+      <p><strong>每家伺服馬達的線色不同。</strong>紅色通常是 5V，棕色或黑色是 GND，橘色、黃色或白色是訊號。</p>
+      <p>通電時不要用手硬轉指針，塑膠齒輪可能會斷。</p>
+    </div>
+  </section>
+
+  <section id="code">
+    <h2>程式</h2>
+    <div class="text">
+      <p>在 Arduino IDE 的「工具 → 開發板」選 <strong>Arduino Leonardo</strong>，再到「工具 → 序列埠」選擇板子。程式會用到 <code>Servo</code> 程式庫，如果編譯時顯示找不到，到「工具 → 管理程式庫」搜尋 Servo 並安裝。</p>
+      <h3>第一步：轉到中間，裝上指針</h3>
+      <p>上傳後，伺服馬達會轉到 90 度並停住。這時再把指針裝上去，讓它指向正上方。先裝指針再上傳，方向通常會是歪的。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>伺服馬達轉到 90 度</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="pointer_1_center" data-boards="leonardo">#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+Servo pointer;
+
+void setup() {
+  pointer.attach(SERVO_PIN);
+  pointer.write(90);
+}
+
+void loop() {
+}
+</code></pre></div>
+    <p class="text"><code>write()</code> 的數字就是角度。把 90 改成 10 和 170 各試一次，確認指針兩側都不會撞到東西。</p>
+
+    <div class="text"><h3>第二步：把距離換成角度</h3>
+      <p>這一步只看數字，馬達不會動。打開序列埠監控視窗，速率選 9600。手在 10 到 70 公分之間移動，角度應該從 10 變到 170。</p></div>
+    <div class="codebox"><div class="codebar"><p>顯示距離與對應的角度</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="pointer_2_map" data-boards="leonardo">const int TRIG_PIN = 8;
+const int ECHO_PIN = 7;
+
+// 回傳公分數。沒收到回音時回傳 0
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+}
+
+void loop() {
+  int cm = readDistance();
+  int angle = map(constrain(cm, 10, 70), 10, 70, 10, 170);
+  Serial.print(cm);
+  Serial.print(" cm -&gt; ");
+  Serial.println(angle);
+  delay(100);
+}
+</code></pre></div>
+    <p class="text">手不動時，讀數仍可能來回差 1 公分。60 公分對應 160 度，所以 1 公分大約是 2.7 度，直接送給馬達，指針就會抖動。第三步會處理這個問題。</p>
+
+    <div class="text"><h3>第三步：用距離控制指針</h3>
+      <p>標色的數字會跟著本頁上方的滑桿改變。先在上面調好，再複製。</p></div>
+    <div class="codebox"><div class="codebar"><p>完整程式，已套用你的參數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="pointer_3_final" data-boards="leonardo">#include &lt;Servo.h&gt;
+
+const int TRIG_PIN = 8;
+const int ECHO_PIN = 7;
+const int SERVO_PIN = 9;
+
+// ---- 調整這四個數字 ----
+const int NEAR_CM = <mark data-p="NEAR_CM">10</mark>;       // 最近的距離，要比 FAR_CM 小
+const int FAR_CM = <mark data-p="FAR_CM">70</mark>;        // 最遠的距離
+const int DEG_PER_SEC = <mark data-p="DEG_PER_SEC">120</mark>;  // 每秒最多轉幾度
+const int DEAD_ZONE = <mark data-p="DEAD_ZONE">4</mark>;      // 角度差在這個範圍內就不動
+
+const int MIN_ANGLE = 10;   // 避開兩端，馬達才不會卡住
+const int MAX_ANGLE = 170;
+
+Servo pointer;
+float angle = 90;  // 指針現在的角度
+int target = 90;   // 想要到達的角度
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+
+// 回傳公分數。沒收到回音時回傳 0
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+}
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pointer.attach(SERVO_PIN);
+  pointer.write(90);
+  lastStep = millis();
+}
+
+void loop() {
+  // 每 60 毫秒量一次距離，算出目標角度
+  if (millis() - lastRead &gt;= 60) {
+    lastRead = millis();
+    int cm = readDistance();
+    if (cm &gt; 0) {  // 沒收到回音就停在原位
+      cm = constrain(cm, NEAR_CM, FAR_CM);
+      int wanted = map(cm, NEAR_CM, FAR_CM, MIN_ANGLE, MAX_ANGLE);
+      if (abs(wanted - target) &gt; DEAD_ZONE) target = wanted;
+    }
+  }
+
+  // 每次只往目標轉一小步
+  unsigned long now = millis();
+  float amount = DEG_PER_SEC * (now - lastStep) / 1000.0;
+  lastStep = now;
+  if (angle &lt; target) {
+    angle = min(angle + amount, (float)target);
+  } else {
+    angle = max(angle - amount, (float)target);
+  }
+  pointer.write((int)(angle + 0.5));
+}
+</code></pre></div>
+    <p class="text"><code>DEAD_ZONE</code> 處理抖動：角度差得夠多，才更新目標。<code>DEG_PER_SEC</code> 處理速度：目標突然改變時，指針仍以固定速度轉過去。在上方把「差幾度以內不動」調成 0，就能看到指針抖動。</p>
+  </section>
+
+  <section id="tune" class="text">
+    <h2>調整參數</h2>
+    <table>
+      <thead><tr><th scope="col">參數</th><th scope="col">改了會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><code>NEAR_CM</code><br><code>FAR_CM</code></td><td>兩者差距越小，手移動一點，指針就轉很多，也越容易抖動。差距越大，動作越穩，但手要移動得更遠。</td></tr>
+        <tr><td><code>DEG_PER_SEC</code></td><td>60 以下明顯落後於手。300 以上幾乎立刻跟上，但齒輪聲比較大，長指針停下時會晃動。</td></tr>
+        <tr><td><code>DEAD_ZONE</code></td><td>設成 0，指針會跟著讀數抖動。設成 10 以上，慢慢移動手時，指針會一段一段跳。</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:1rem"><code>MIN_ANGLE</code> 和 <code>MAX_ANGLE</code> 沒有放進滑桿。有些伺服馬達轉不到 0 或 180 度，硬轉會持續發出聲音並發熱，所以先保留 10 度的空間。</p>
+  </section>
+
+  <section id="fix" class="text">
+    <h2>沒反應時</h2>
+    <dl>
+      <dt>馬達一轉，板子就重新啟動或斷線</dt><dd>馬達啟動時電流不夠。先拿掉指針測試，再換一個 USB 孔，不要用沒有外接電源的集線器。仍然發生時，改用獨立的 5V 電源供給馬達，並把電源的 GND 和板子的 GND 接在一起。</dd>
+      <dt>馬達完全不動</dt><dd>檢查訊號線是否接到 9，紅線是否接到 5V。用第一步的程式，把 90 改成 45 再上傳，看它有沒有轉。</dd>
+      <dt>停住時一直有嗡嗡聲</dt><dd>指針太重、碰到東西，或角度太接近兩端。先拿掉指針，再把角度改成 90 測試。</dd>
+      <dt>手沒動，指針卻一直抖</dt><dd>把 <code>DEAD_ZONE</code> 加大，或把 <code>NEAR_CM</code> 和 <code>FAR_CM</code> 的差距拉大。再確認感測器沒有照到桌面或馬達本身。</dd>
+      <dt>指針方向相反</dt><dd>對調 <code>map()</code> 裡的 <code>MIN_ANGLE</code> 和 <code>MAX_ANGLE</code>。</dd>
+      <dt>距離一直是 0</dt><dd>檢查 Trig 和 Echo 有沒有接反。詳細步驟請看<a href="04-near-light.html#fix">靠近時燈光漸亮</a>。</dd>
+    </dl>
+  </section>
+
+  <section id="task" class="text">
+    <h2>練習</h2>
+    <ol>
+      <li><strong>畫刻度盤：</strong>用紙板做半圓形刻度盤。先量出 10、30、50、70 公分時指針的位置，再畫上刻度。</li>
+      <li><strong>改變指針長度：</strong>做 5 公分和 15 公分兩支指針，用相同速度測試。比較哪一支看得比較清楚，哪一支停下時比較晃。</li>
+      <li><strong>換成別的動作：</strong>把指針換成紙做的翅膀、花瓣或蓋子，讓手靠近時打開。先決定全開和全關各是幾度，再改 <code>MIN_ANGLE</code> 和 <code>MAX_ANGLE</code>。</li>
+    </ol>
+  </section>
+
+  <details id="more">
+    <summary>進階筆記</summary>
+    <div class="text">
+      <h3>控制訊號是脈衝寬度</h3>
+      <p>伺服馬達大約每 20 毫秒收到一次脈衝，寬度決定角度。Arduino 的 <code>Servo</code> 預設用 544 到 2400 微秒對應 0 到 180 度，但每顆馬達的實際範圍不同。需要對準刻度時，用 <code>writeMicroseconds()</code> 找出兩端的數值，再填進 <code>attach(pin, min, max)</code>。</p>
+      <p>在 Leonardo 上使用 <code>Servo</code> 時，腳位 9 和 10 不能再用 <code>analogWrite()</code>。要同時調整 LED 亮度，請改用 3、5、6、11 或 13。</p>
+      <h3>程式不知道實際角度</h3>
+      <p>比較角度的工作在馬達裡完成，結果不會傳回 Arduino。指針被擋住時，程式仍以為已經到達。需要確認位置時，選有回授線的伺服馬達，或另外加裝感測器。</p>
+      <h3>加速和減速</h3>
+      <p>固定速度的動作，開始和停止都很突然，長指針會晃動。下面的程式改用臨界阻尼的彈簧公式：離目標越遠拉力越大，並用阻力抵消晃動。<code>RESPONSE</code> 越大，反應越快。</p>
+      <h3>改用 ESP32</h3>
+      <p>伺服馬達的紅線接 5V（VIN），訊號線可以直接接 3.3V 的 GPIO。超音波的 Echo 要先分壓：Echo 接 1kΩ 到 GPIO 26，GPIO 26 再接 2kΩ 到 GND。這段程式直接用 LEDC 產生脈衝，不需要另外安裝程式庫，適用於 ESP32 開發板套件 3.0 以上。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>ESP32：中位數、加減速、停止後關閉訊號</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="pointer_4_esp32" data-boards="esp32">const int TRIG_PIN = 25;
+const int ECHO_PIN = 26;  // 必須先分壓到 3.3V
+const int SERVO_PIN = 27;
+
+const float NEAR_CM = 10;
+const float FAR_CM = 70;
+const float MIN_ANGLE = 10;
+const float MAX_ANGLE = 170;
+const float DEAD_ZONE = 3;
+const float RESPONSE = 6;            // 越大反應越快
+const int MIN_US = 544;              // 0 度的脈衝寬度，依馬達校正
+const int MAX_US = 2400;             // 180 度的脈衝寬度
+const unsigned long REST_MS = 1000;  // 停住多久後關閉訊號
+
+const int N = 5;
+int samples[N];
+int sampleCount = 0;
+float angle = 90;
+float velocity = 0;
+float target = 90;
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+unsigned long lastMove = 0;
+
+// 回傳公分數。沒收到回音時回傳 0
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+}
+
+int median() {
+  int s[N];
+  memcpy(s, samples, sizeof(s));
+  for (int i = 1; i &lt; N; i++) {
+    for (int j = i; j &gt; 0 &amp;&amp; s[j - 1] &gt; s[j]; j--) {
+      int t = s[j];
+      s[j] = s[j - 1];
+      s[j - 1] = t;
+    }
+  }
+  return s[N / 2];
+}
+
+void writeAngle(float a) {
+  float us = MIN_US + a / 180.0 * (MAX_US - MIN_US);
+  ledcWrite(SERVO_PIN, (uint32_t)(us / 20000.0 * 16384));
+}
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  ledcAttach(SERVO_PIN, 50, 14);  // 每秒 50 次，14 位元
+  writeAngle(angle);
+  lastStep = lastMove = millis();
+}
+
+void loop() {
+  if (millis() - lastRead &gt;= 60) {
+    lastRead = millis();
+    int cm = readDistance();
+    if (cm &gt; 0) samples[sampleCount++ % N] = cm;
+    if (sampleCount &gt;= N) {
+      float x = (constrain((float)median(), NEAR_CM, FAR_CM) - NEAR_CM) / (FAR_CM - NEAR_CM);
+      float wanted = MIN_ANGLE + x * (MAX_ANGLE - MIN_ANGLE);
+      if (fabs(wanted - target) &gt; DEAD_ZONE) target = wanted;
+    }
+  }
+
+  unsigned long now = millis();
+  if (now - lastStep &lt; 10) return;  // 每 10 毫秒算一次動作
+  float dt = min((now - lastStep) / 1000.0f, 0.03f);
+  lastStep = now;
+  float pull = RESPONSE * RESPONSE * (target - angle) - 2 * RESPONSE * velocity;
+  velocity += pull * dt;
+  angle += velocity * dt;
+
+  if (fabs(target - angle) &gt; 0.5 || fabs(velocity) &gt; 1) lastMove = now;
+  if (now - lastMove &lt; REST_MS) {
+    writeAngle(angle);
+  } else {
+    ledcWrite(SERVO_PIN, 0);  // 停止送訊號，減少聲音和發熱
+  }
+}
+</code></pre></div>
+    <div class="text">
+      <h3>放到展場</h3>
+      <ul class="b">
+        <li><strong>獨立供電：</strong>小型伺服馬達卡住時，電流可達數百 mA。使用獨立 5V 電源，每顆預留 1A，並把所有 GND 接在一起。</li>
+        <li><strong>金屬齒輪：</strong>整天運作時，塑膠齒輪容易磨損。改用 MG90S 這類金屬齒輪的型號，並準備一顆備品。</li>
+        <li><strong>停止後關閉訊號：</strong>可以消除待機的嗡嗡聲，但多數類比伺服馬達這時不會出力，太重的指針會垂下來。先把指針兩側的重量配平。</li>
+        <li><strong>隔開觀眾：</strong>指針前加一片透明板，避免被手撥動。感測器要露在外面，不能放在透明板後方。</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<script src="common.js"></script>
+<script>
+const KEYS = ['NEAR_CM', 'FAR_CM'], MIN_ANGLE = 10, MAX_ANGLE = 170;
+const pct = cm => cm + '%';  // 軌道全長 100 公分
+// 與 Arduino 的 map() 相同，結果去掉小數
+const map = (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a)) + c;
+const rad = a => a * Math.PI / 180;
+const at = (a, r) => [180 + r * Math.cos(rad(a)), 176 - r * Math.sin(rad(a))].map(n => n.toFixed(1));
+
+$('ticks').innerHTML = Array.from({ length: 17 }, (_, i) => { const a = 10 + i * 10; return `<path d="M${at(a, 150)}L${at(a, i % 4 ? 143 : 136)}"/>`; }).join('');
+
+// 最近的距離必須小於最遠的距離，否則 map() 會除以零。先調整再讓 bindParams 讀取
+KEYS.forEach(id => $(id).addEventListener('input', () => {
+  if (+$('NEAR_CM').value <= +$('FAR_CM').value - 10) return;
+  if (id === 'NEAR_CM') $('FAR_CM').value = +$('NEAR_CM').value + 10;
+  else $('NEAR_CM').value = +$('FAR_CM').value - 10;
+}));
+const P = bindParams({ NEAR_CM: v => v + ' cm', FAR_CM: v => v + ' cm', DEG_PER_SEC: v => '每秒 ' + v + ' 度', DEAD_ZONE: v => v + ' 度' }, P => {
+  $('pinNear').style.left = pct(P.NEAR_CM);
+  $('pinFar').style.left = pct(P.FAR_CM);
+  // 刻度標示該位置對應的公分數
+  $('labels').innerHTML = [0, .25, .5, .75, 1].map(f => {
+    const [x, y] = at(MIN_ANGLE + f * (MAX_ANGLE - MIN_ANGLE), 118);
+    return `<text x="${x}" y="${+y + 4}">${Math.round(P.NEAR_CM + f * (P.FAR_CM - P.NEAR_CM))}</text>`;
+  }).join('');
+});
+
+// 拖動軌道任何位置都能移動手；滑桿供鍵盤操作
+const drag = e => { const r = $('track').getBoundingClientRect(); $('pos').value = (e.clientX - r.left) / r.width * 100; };
+$('stage').addEventListener('pointerdown', e => { if (e.target === $('pos')) return; $('stage').setPointerCapture(e.pointerId); drag(e); });
+$('stage').addEventListener('pointermove', e => { if ($('stage').hasPointerCapture(e.pointerId)) drag(e); });
+
+const cv = $('chart'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+const cLed = css.getPropertyValue('--led'), cDim = css.getPropertyValue('--room-muted');
+let angle = 90, target = 90, cm = 40, last = performance.now(), lastRead = 0, hist = [];
+function line(i, now, w, h) {
+  g.beginPath();
+  for (const p of hist) g.lineTo(w - (now - p[0]) / 6000 * w, h - 3 - p[i] / 180 * (h - 6));
+  g.stroke();
+}
+// 與第三步的 Arduino 程式使用相同算法
+function step(now) {
+  if (now - lastRead >= 60) {
+    lastRead = now;
+    cm = +$('pos').value + (Math.random() < .3 ? 1 : 0);
+    const wanted = map(Math.min(Math.max(cm, P.NEAR_CM), P.FAR_CM), P.NEAR_CM, P.FAR_CM, MIN_ANGLE, MAX_ANGLE);
+    if (Math.abs(wanted - target) > P.DEAD_ZONE) target = wanted;
+  }
+  const amount = P.DEG_PER_SEC * Math.max(0, now - last) / 1000; last = now;
+  angle = angle < target ? Math.min(angle + amount, target) : Math.max(angle - amount, target);
+}
+function frame(now) {
+  step(now);
+  $('needle').setAttribute('transform', `rotate(${-angle} 180 176)`);
+  $('ghost').setAttribute('transform', `rotate(${-target} 180 176)`);
+  $('hand').style.left = pct($('pos').value);
+  $('oCm').textContent = cm; $('oT').textContent = target; $('oA').textContent = Math.round(angle);
+  hist.push([now, target, angle]);
+  while (now - hist[0][0] > 6100) hist.shift();
+  const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = cDim; g.lineWidth = 1.5; g.setLineDash([5, 4]); line(1, now, w, h);
+  g.strokeStyle = cLed; g.lineWidth = 2.5; g.setLineDash([]); line(2, now, w, h);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script src="05-servo-inside.js"></script>
+</body>
+</html>

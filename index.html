@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互動設計圖鑑</title>
+<meta name="description" content="用 Arduino 和 ESP32 做互動裝置的繁體中文圖鑑。每個條目都有可操作的示範、接線圖和完整程式。">
+<link rel="stylesheet" href="style.css">
+<style>
+main { padding-block: 1.25rem 4rem; }
+section { padding-top: 1.75rem; }
+section h2 { margin: 0; color: var(--accent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 1.75rem; margin-top: .75rem; }
+.card { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .5rem 1rem; align-items: center; padding: .875rem .25rem; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none; line-height: 1.5; }
+.card svg { display: block; width: 100%; background: #f1f3f5; border-radius: 6px; }
+.card b, .card small { display: block; }
+.card small { font-size: .875rem; color: var(--muted); }
+a.card:hover { background: var(--panel); }
+a.card:hover b { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+div.card b { font-weight: 400; color: var(--muted); }
+div.card svg { opacity: .55; }
+:root[data-skin=dex] .cards { gap: .875rem; }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+<main class="wrap">
+  <h1>總清單</h1>
+  <p class="lead">先操作示範，再照著接線、寫程式、調整參數。第一次做，請從「按鈕切換燈光模式」開始。</p>
+  <noscript><p>這份圖鑑需要開啟 JavaScript 才能顯示清單和示範。</p></noscript>
+  <div id="list"></div>
+</main>
+<script>
+document.getElementById('list').innerHTML = GROUPS.map((g, i) => `<section id="g${i + 1}" data-k="${i + 1}"><h2>${g}</h2><div class="cards">${inGroup(i + 1).map(e => {
+  const body = `${picture(e)}<div><b>${e[2]}</b><small>${e[3]}</small>${e[4] ? '' : '<small>尚未製作</small>'}</div>`, no = String(e[0]).padStart(2, '0');
+  return e[4] ? `<a class="card" data-no="${no}" href="${e[4]}">${body}</a>` : `<div class="card" data-no="${no}">${body}</div>`;
+}).join('')}</div></section>`).join('');
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+</script>
+</body>
+</html>

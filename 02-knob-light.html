@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旋鈕控制亮度與閃爍速度｜互動設計圖鑑</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="02-knob-inside.css">
+<style>
+.stage { display: grid; grid-template-columns: 4rem repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: center; padding: 1.5rem 0 1rem; max-width: 38rem; }
+.lamp { position: relative; width: 4rem; }
+.lamp svg { display: block; width: 100%; }
+.glow { position: absolute; left: 50%; top: 35%; width: 26rem; height: 26rem; margin: -13rem 0 0 -13rem; border-radius: 50%; background: radial-gradient(closest-side, var(--led), transparent); opacity: 0; pointer-events: none; z-index: -1; }
+.knob { text-align: center; }
+.knob svg { display: block; width: min(100%, 8.5rem); margin: 0 auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.knob svg:active { cursor: grabbing; }
+.knob label { display: block; font-weight: 700; }
+.knob input { width: 100%; max-width: 11rem; margin: 0; }
+.maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; max-width: 38rem; margin: 1.25rem 0 0; }
+.maps figure { margin: 0; }
+.maps svg { display: block; width: 100%; }
+.maps text { font: 13px var(--mono); fill: var(--room-muted); }
+.maps figcaption { font-size: .875rem; line-height: 1.5; color: var(--room-muted); margin-top: .4rem; }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+
+<header class="wrap">
+  <p class="book"><a href="index.html">互動設計圖鑑</a></p>
+  <h1>旋鈕控制亮度與閃爍速度</h1>
+  <p class="lead">一個旋鈕調整 LED 的亮度，另一個調整閃爍速度。</p>
+</header>
+
+<div class="demo">
+  <div class="wrap demo-grid">
+    <div class="view">
+      <div class="stage">
+        <div class="lamp" aria-hidden="true"><div class="glow" id="glow"></div>
+          <svg viewBox="0 0 60 110"><path d="M21 70v40M39 70v32" stroke="var(--room-muted)" stroke-width="3"/><path d="M12 62V28a18 18 0 0 1 36 0v34z" id="bulb" fill="var(--led)"/><path d="M8 60h44v11H8z" fill="var(--room-muted)"/></svg>
+        </div>
+        <div class="knob">
+          <svg viewBox="0 0 120 112" data-for="kB" aria-hidden="true"><path d="M24.6 95.4A50 50 0 1 1 95.4 95.4" fill="none" stroke="var(--room-2)" stroke-width="5" stroke-linecap="round"/><g class="turn"><circle cx="60" cy="60" r="37" fill="var(--room-muted)"/><path d="M60 28v18" stroke="var(--room)" stroke-width="5" stroke-linecap="round"/></g></svg>
+          <label for="kB">亮度</label><input type="range" id="kB" min="0" max="1023" value="400">
+        </div>
+        <div class="knob">
+          <svg viewBox="0 0 120 112" data-for="kS" aria-hidden="true"><path d="M24.6 95.4A50 50 0 1 1 95.4 95.4" fill="none" stroke="var(--room-2)" stroke-width="5" stroke-linecap="round"/><g class="turn"><circle cx="60" cy="60" r="37" fill="var(--room-muted)"/><path d="M60 28v18" stroke="var(--room)" stroke-width="5" stroke-linecap="round"/></g></svg>
+          <label for="kS">閃爍速度</label><input type="range" id="kS" min="0" max="1023" value="0">
+        </div>
+      </div>
+      <div class="maps">
+        <figure><svg viewBox="0 0 220 110" aria-hidden="true"><path d="M34 6V92H214" fill="none" stroke="var(--room-2)" stroke-width="2"/><text x="28" y="14" text-anchor="end">255</text><text x="28" y="96" text-anchor="end">0</text><text x="34" y="108">0</text><text x="214" y="108" text-anchor="end">1023</text><path id="lineB" fill="none" stroke="var(--room-muted)" stroke-width="2"/><circle id="dotB" r="6" fill="var(--led)"/></svg>
+          <figcaption>讀到 <output id="rB"></output>，換成亮度 <output id="oB"></output></figcaption></figure>
+        <figure><svg viewBox="0 0 220 110" aria-hidden="true"><path d="M34 6V92H214" fill="none" stroke="var(--room-2)" stroke-width="2"/><text x="28" y="14" text-anchor="end">3 秒</text><text x="28" y="96" text-anchor="end">0</text><text x="34" y="108">0</text><text x="214" y="108" text-anchor="end">1023</text><path id="lineS" fill="none" stroke="var(--room-muted)" stroke-width="2"/><circle id="dotS" r="6" fill="var(--led)"/></svg>
+          <figcaption>讀到 <output id="rS"></output>，換成 <output id="oS"></output></figcaption></figure>
+      </div>
+    </div>
+    <div class="controls">
+      <h2>轉動旋鈕，再改改看參數</h2>
+      <div class="ctl"><label for="MIN_BRIGHTNESS">轉到最小時的亮度 <output data-o="MIN_BRIGHTNESS"></output></label><input type="range" id="MIN_BRIGHTNESS" min="0" max="100" step="5" value="5"></div>
+      <div class="ctl"><label for="MAX_BRIGHTNESS">轉到最大時的亮度 <output data-o="MAX_BRIGHTNESS"></output></label><input type="range" id="MAX_BRIGHTNESS" min="105" max="255" step="5" value="255"></div>
+      <div class="ctl"><label for="SLOW_MS">最慢時，亮和暗各多久 <output data-o="SLOW_MS"></output></label><input type="range" id="SLOW_MS" min="600" max="3000" step="100" value="1500"></div>
+      <div class="ctl"><label for="FAST_MS">最快時，亮和暗各多久 <output data-o="FAST_MS"></output></label><input type="range" id="FAST_MS" min="200" max="500" step="50" value="200"></div>
+      <button type="button" id="reset">恢復預設值</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav aria-label="本頁內容"><ul>
+    <li><a href="#use">用在哪裡</a></li><li><a href="#inside">旋鈕內部</a></li><li><a href="#wire">接線</a></li><li><a href="#code">程式</a></li><li><a href="#tune">調整參數</a></li><li><a href="#fix">沒反應時</a></li><li><a href="#task">練習</a></li><li><a href="#more">進階</a></li>
+  </ul></nav>
+
+  <section id="use" class="text">
+    <h2>用在哪裡</h2>
+    <p>適合需要連續調整的東西，例如音量、亮度、速度、顏色。使用者可以一邊轉一邊看結果，停在自己想要的位置。旋鈕的角度也會顯示目前調到哪裡。</p>
+    <p>不適合只有兩三種選擇的情況，用按鈕或開關比較清楚。這種旋鈕約轉四分之三圈就到底，要精準選到某個數字也不容易。</p>
+  </section>
+
+  <section id="inside">
+    <h2>旋鈕內部</h2>
+    <p class="text">這是把可變電阻的上蓋拆開後的樣子。拖動旋鈕，看金屬接點停在哪裡，LED 又有多亮。</p>
+    <div class="demo iso inside">
+      <div class="iso-plate" id="inPlate"></div>
+      <div class="bar"><label for="inTurn">轉動旋鈕<input type="range" id="inTurn" min="0" max="1023" value="409"></label><button type="button" id="inTour">自動轉動</button></div>
+      <p class="read"><span>A0 電壓 <output id="inVolt" aria-live="off"></output> V</span><span>讀數 <output id="inReading" aria-live="off"></output></span><span>LED 亮度 <output id="inBright" aria-live="off"></output> / 255</span></p>
+      <p class="key">電壓 0V<span class="volt"></span>5V</p>
+    </div>
+    <div class="text">
+      <ol>
+        <li><strong>馬蹄形的電阻片：</strong>一端接 5V，另一端接 GND。沿著它走，電壓逐漸改變，圖中越亮代表電壓越高。</li>
+        <li><strong>白色的金屬接點：</strong>跟著旋鈕轉動，壓在電阻片上。壓到哪裡，就取出那裡的電壓。</li>
+        <li><strong>中間那條線：</strong>接點取出的電壓經過中間腳送到 A0，Leonardo 再依照讀數調整 LED。</li>
+      </ol>
+      <p>圖中只畫亮度旋鈕。零件比例放大了，板子的腳位順序也經過整理，實際接線請看下一段。</p>
+    </div>
+  </section>
+
+  <section id="wire">
+    <h2>材料與接線</h2>
+    <p class="text">零件都來自「黃信惠的瘋狂教室 Arduino 套件包」：Leonardo 相容板、10kΩ 可變電阻兩顆、LED 一顆、電阻一顆、麵包板和連接線。可變電阻就是旋鈕裡的零件，有三隻腳。</p>
+    <div class="wire">
+      <svg viewBox="0 0 420 400" role="img" aria-labelledby="wt"><title id="wt">Leonardo 接兩顆可變電阻與 LED 的接線圖，內容與旁邊的表格相同</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path d="M130 75H300" stroke="var(--w-red)"/><path d="M130 105H300" stroke="var(--w-blue)"/><path d="M130 135H300" stroke="var(--w-black)"/>
+          <path d="M130 190H300" stroke="var(--w-red)"/><path d="M130 220H300" stroke="var(--w-green)"/><path d="M130 250H300" stroke="var(--w-black)"/>
+          <path d="M130 310H335V317" stroke="var(--w-orange)"/><path d="M130 370H335V363" stroke="var(--w-black)"/>
+        </g>
+        <rect x="14" y="26" width="116" height="362" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="28" y="50" font-weight="700">Leonardo</text>
+        <g text-anchor="end"><text x="118" y="80">5V</text><text x="118" y="110">A0</text><text x="118" y="140">GND</text><text x="118" y="195">5V</text><text x="118" y="225">A1</text><text x="118" y="255">GND</text><text x="118" y="315">9</text><text x="118" y="375">GND</text></g>
+        <g fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"><rect x="300" y="26" width="106" height="126" rx="6"/><rect x="300" y="160" width="106" height="108" rx="6"/></g>
+        <text x="312" y="50" font-weight="700">亮度旋鈕</text><text x="312" y="80">外側腳</text><text x="312" y="110">中間腳</text><text x="312" y="140">外側腳</text>
+        <text x="312" y="177" font-weight="700">速度旋鈕</text><text x="312" y="198">外側腳</text><text x="312" y="225">中間腳</text><text x="312" y="255">外側腳</text>
+        <rect x="185" y="301" width="60" height="18" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="215" y="292" text-anchor="middle">220Ω 電阻</text>
+        <path d="M322 317h26l-13 23z" fill="var(--led)" stroke="var(--ink)" stroke-width="1.5"/><path d="M322 340h26M335 340v23" stroke="var(--ink)" stroke-width="2.5"/>
+        <text x="356" y="321">長腳</text><text x="356" y="341" font-weight="700">LED</text><text x="356" y="361">短腳</text>
+      </svg>
+      <div>
+        <table>
+          <thead><tr><th scope="col">從 Leonardo</th><th scope="col">接到</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--w-red)"></span>5V</td><td>兩顆旋鈕的一隻外側腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>兩顆旋鈕的另一隻外側腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-blue)"></span>A0</td><td>亮度旋鈕的中間腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-green)"></span>A1</td><td>速度旋鈕的中間腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-orange)"></span>9</td><td>電阻，再接 LED 長腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>LED 短腳</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note text" style="margin-top:1.5rem">
+      <p>先拔掉 USB 線再接線。板子上只有一個 5V，把它接到麵包板的紅色長排，GND 接到藍色長排，再分給各個零件。</p>
+      <p><strong>中間腳只能接 A0 或 A1。</strong>如果把中間腳接到 5V，轉到底時會讓 5V 和 GND 直接相通，零件會發燙。</p>
+    </div>
+  </section>
+
+  <section id="code">
+    <h2>程式</h2>
+    <div class="text">
+      <p>在 Arduino IDE 的「工具 → 開發板」選 <strong>Arduino Leonardo</strong>，再到「工具 → 序列埠」選擇板子。前兩步只用到亮度旋鈕。</p>
+      <h3>第一步：讀到旋鈕的位置</h3>
+      <p>上傳後打開序列埠監控視窗，速率選 9600。從一端轉到另一端，數字應該在 0 和 1023 之間連續變化。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>顯示旋鈕的讀數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="knob_1_read" data-boards="leonardo">const int BRIGHT_KNOB = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println(analogRead(BRIGHT_KNOB));
+  delay(50);
+}
+</code></pre></div>
+    <p class="text">轉動旋鈕，會改變中間腳的電壓，從 0V 到 5V。<code>analogRead()</code> 把這段電壓分成 1024 格，所以讀到 0 到 1023。按鈕只有兩種狀態，旋鈕則有中間值。</p>
+
+    <div class="text"><h3>第二步：用旋鈕調整亮度</h3>
+      <p>LED 的亮度應該跟著旋鈕連續變化。</p></div>
+    <div class="codebox"><div class="codebar"><p>一顆旋鈕、一顆 LED</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="knob_2_brightness" data-boards="leonardo">const int BRIGHT_KNOB = A0;
+const int LED_PIN = 9;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  int knob = analogRead(BRIGHT_KNOB);            // 0 到 1023
+  int brightness = map(knob, 0, 1023, 0, 255);   // 換成 0 到 255
+  analogWrite(LED_PIN, brightness);
+}
+</code></pre></div>
+    <p class="text">旋鈕的範圍是 0 到 1023，LED 的範圍是 0 到 255，兩邊對不上。<code>map()</code> 負責換算：前兩個數字是原本的範圍，後兩個是想要的範圍。本頁上方的兩張圖，畫的就是這個換算。</p>
+
+    <div class="text"><h3>第三步：加上閃爍速度</h3>
+      <p>速度旋鈕轉到最小時，燈會恆亮；往另一邊轉，燈開始閃爍，而且越來越快。標色的參數會跟著本頁上方的滑桿改變。</p></div>
+    <div class="codebox"><div class="codebar"><p>完整程式，已套用你的參數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="knob_3_final" data-boards="leonardo">const int BRIGHT_KNOB = A0;
+const int SPEED_KNOB = A1;
+const int LED_PIN = 9;
+
+// ---- 調整這四個數字 ----
+const int MIN_BRIGHTNESS = <mark data-p="MIN_BRIGHTNESS">5</mark>;    // 轉到最小時的亮度
+const int MAX_BRIGHTNESS = <mark data-p="MAX_BRIGHTNESS">255</mark>;  // 轉到最大時的亮度，最多 255
+const int SLOW_MS = <mark data-p="SLOW_MS">1500</mark>;        // 最慢時，亮和暗各多久
+const int FAST_MS = <mark data-p="FAST_MS">200</mark>;         // 最快時，亮和暗各多久
+
+bool isOn = true;
+unsigned long lastToggle = 0;  // 上一次亮暗切換的時間
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  int brightKnob = analogRead(BRIGHT_KNOB);
+  int speedKnob = analogRead(SPEED_KNOB);
+
+  int brightness = map(brightKnob, 0, 1023, MIN_BRIGHTNESS, MAX_BRIGHTNESS);
+  unsigned long interval = map(speedKnob, 0, 1023, SLOW_MS, FAST_MS);
+
+  if (speedKnob &lt; 50) {  // 轉到最小，保持恆亮
+    isOn = true;
+    lastToggle = millis();
+  } else if (millis() - lastToggle &gt;= interval) {
+    isOn = !isOn;
+    lastToggle = millis();
+  }
+
+  analogWrite(LED_PIN, isOn ? brightness : 0);
+}
+</code></pre></div>
+    <p class="text">速度的 <code>map()</code> 後兩個數字是由大到小。旋鈕讀數越大，等待時間越短，閃得就越快。<code>map()</code> 的範圍可以反過來寫。</p>
+  </section>
+
+  <section id="tune" class="text">
+    <h2>調整參數</h2>
+    <table>
+      <thead><tr><th scope="col">參數</th><th scope="col">改了會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><code>MIN_BRIGHTNESS</code></td><td>設成 0，轉到最小時燈會熄滅，使用者可能以為壞了。設成 5 左右，仍然看得出有電。</td></tr>
+        <tr><td><code>MAX_BRIGHTNESS</code></td><td>設得低一點，整段旋鈕都用在較暗的範圍，暗部比較好調。</td></tr>
+        <tr><td><code>SLOW_MS</code></td><td>超過 2000 時，燈會亮著很久才變，使用者轉了旋鈕卻不容易看出差別。</td></tr>
+        <tr><td><code>FAST_MS</code></td><td>不要低於 200：每秒閃爍超過三次，可能引發光敏性癲癇。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="fix" class="text">
+    <h2>沒反應時</h2>
+    <dl>
+      <dt>板子突然斷線，或零件發燙</dt><dd>立刻拔掉 USB 線。檢查旋鈕的中間腳是不是接到 5V 或 GND 了。</dd>
+      <dt>讀數一直是 0 或 1023</dt><dd>外側的一隻腳沒接好，或中間腳和外側腳接錯位置。三隻腳要插在麵包板的不同排。</dd>
+      <dt>沒轉動，數字卻亂跳很多</dt><dd>中間腳沒有接到 A0，或某一隻外側腳鬆脫。只跳動 1 或 2 是正常的。</dd>
+      <dt>轉的方向相反</dt><dd>把兩隻外側腳的接線對調。</dd>
+      <dt>轉動亮度旋鈕，改變的卻是速度</dt><dd>A0 和 A1 接反了，對調這兩條線。</dd>
+      <dt>轉不到 0 或 1023</dt><dd>有些旋鈕兩端會差一點。用第一步記下實際的最小值和最大值，填進 <code>map()</code> 的前兩個數字，外面再加上 <code>constrain()</code>，避免結果超出範圍。</dd>
+    </dl>
+  </section>
+
+  <section id="task" class="text">
+    <h2>練習</h2>
+    <ol>
+      <li><strong>改成分段：</strong>讓亮度旋鈕只有四段亮度，不要連續變化。提示：先用 <code>map()</code> 換成 0 到 3。和連續版本比較，哪一種比較好調到同樣的亮度？</li>
+      <li><strong>混合兩種光：</strong>用兩顆不同顏色的 LED，一顆旋鈕控制比例：往左轉一顆變亮，往右轉另一顆變亮。</li>
+      <li><strong>設計旋鈕：</strong>用紙板或黏土做旋鈕的外殼和刻度，讓人不看說明就知道往哪邊轉會變亮。找兩個人試用。</li>
+    </ol>
+  </section>
+
+  <details id="more">
+    <summary>進階筆記</summary>
+    <div class="text">
+      <h3>轉到一半就很亮</h3>
+      <p>人眼對暗處較敏感，PWM 在一半時，看起來已經有七成亮，後半段幾乎沒有變化。把旋鈕位置取 2.2 次方再輸出，整段旋鈕的變化會比較均勻。</p>
+      <h3>速度也要用比例換算</h3>
+      <p>從 1500 毫秒減到 1400，幾乎感覺不到；從 300 減到 200，差別很明顯。人對速度的感覺接近比例，所以用 <code>SLOW * pow(FAST / SLOW, x)</code> 換算，每轉一格都快上相同的比例。</p>
+      <h3>讀數跳動</h3>
+      <p>直接用來控制 LED 時，跳動 1 或 2 看不出來。用來顯示數字、控制伺服馬達或送到電腦時就會很明顯。先平滑，再設一個門檻：變化夠大才更新。門檻太大，慢慢轉時會一格一格跳。</p>
+      <h3>改用 ESP32</h3>
+      <p>外側腳改接 <strong>3.3V，不能接 5V</strong>。讀數變成 0 到 4095，而且接近兩端時不太準。以最常見的 ESP32 開發板來說，類比輸入要用 GPIO 32 到 39，其他類比腳位在開啟 Wi-Fi 時無法正常讀取。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>ESP32：平滑、門檻、依感覺換算</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="knob_4_esp32" data-boards="esp32">const int LED_PIN = 27;
+
+const float SLOW_MS = 1500;
+const float FAST_MS = 200;
+const float SMOOTHING = 0.1;   // 0 到 1，越小越平滑，也越慢
+const float THRESHOLD = 0.005; // 變化超過 0.5% 才更新
+
+struct Knob {
+  int pin;
+  float smooth;  // 平滑後的位置，0 到 1
+  float value;   // 對外使用的位置，0 到 1
+};
+Knob bright = {34, 0, 0};
+Knob speed = {35, 0, 0};
+
+bool isOn = true;
+unsigned long lastRead = 0;
+unsigned long lastToggle = 0;
+
+void updateKnob(Knob &amp;k) {
+  float raw = analogRead(k.pin) / 4095.0;
+  k.smooth += (raw - k.smooth) * SMOOTHING;
+  if (fabs(k.smooth - k.value) &gt; THRESHOLD) k.value = k.smooth;
+}
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  analogWriteResolution(LED_PIN, 12);
+}
+
+void loop() {
+  if (millis() - lastRead &gt;= 10) {
+    lastRead = millis();
+    updateKnob(bright);
+    updateKnob(speed);
+  }
+
+  unsigned long interval = SLOW_MS * pow(FAST_MS / SLOW_MS, speed.value);
+  if (speed.value &lt; 0.05) {
+    isOn = true;
+    lastToggle = millis();
+  } else if (millis() - lastToggle &gt;= interval) {
+    isOn = !isOn;
+    lastToggle = millis();
+  }
+
+  analogWrite(LED_PIN, isOn ? (int)(pow(bright.value, 2.2) * 4095) : 0);
+}
+</code></pre></div>
+    <div class="text">
+      <h3>放到展場</h3>
+      <ul class="b">
+        <li><strong>可變電阻或旋轉編碼器：</strong>可變電阻有起點和終點，斷電後位置還在。編碼器可以一直轉，適合選單，但每次開機都要由程式決定起始值。</li>
+        <li><strong>觀眾會用力轉到底：</strong>選有螺紋、能鎖在面板上的可變電阻，並確認面板承受轉動的力，而不是焊點。</li>
+        <li><strong>線很長：</strong>在板子端的 A0 和 GND 之間加一顆 0.1µF 電容，可以減少雜訊。</li>
+        <li><strong>下一位觀眾：</strong>旋鈕會停在上一位轉到的位置。如果有人轉到最暗，下一位可能以為作品沒開，所以展場版的最小亮度要設得更高。</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<script src="common.js"></script>
+<script>
+const sec = v => (v / 1000).toFixed(1) + ' 秒';
+// 與 Arduino 的 map() 相同，結果去掉小數
+const map = (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a)) + c;
+const X = v => 34 + v / 1023 * 180, yB = v => 92 - v / 255 * 82, yS = v => 92 - v / 3000 * 82;
+
+const P = bindParams({ MIN_BRIGHTNESS: v => v, MAX_BRIGHTNESS: v => v, SLOW_MS: sec, FAST_MS: v => (v / 1000).toFixed(2) + ' 秒' }, P => {
+  $('lineB').setAttribute('d', `M${X(0)} ${yB(P.MIN_BRIGHTNESS)}L${X(1023)} ${yB(P.MAX_BRIGHTNESS)}`);
+  $('lineS').setAttribute('d', `M${X(50)} ${yS(map(50, 0, 1023, P.SLOW_MS, P.FAST_MS))}L${X(1023)} ${yS(P.FAST_MS)}`);
+});
+
+// 繞著中心拖動旋鈕；下方滑桿供鍵盤操作
+document.querySelectorAll('.knob svg').forEach(svg => {
+  const input = $(svg.dataset.for);
+  let last = 0, value = 0;
+  const angle = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height * 60 / 112, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); last = angle(e); value = +input.value; });
+  svg.addEventListener('pointermove', e => {
+    if (!svg.hasPointerCapture(e.pointerId)) return;
+    const a = angle(e), delta = ((a - last + 540) % 360) - 180;
+    last = a;
+    value = Math.min(1023, Math.max(0, value + delta / 270 * 1023));
+    input.value = Math.round(value);
+  });
+});
+const turn = id => document.querySelector(`[data-for=${id}] .turn`);
+
+// 與第三步的 Arduino 程式使用相同算法
+let isOn = true, lastToggle = performance.now();
+function frame(now) {
+  const kB = +$('kB').value, kS = +$('kS').value;
+  const brightness = map(kB, 0, 1023, P.MIN_BRIGHTNESS, P.MAX_BRIGHTNESS);
+  const interval = map(kS, 0, 1023, P.SLOW_MS, P.FAST_MS), steady = kS < 50;
+  if (steady) { isOn = true; lastToggle = now; }
+  else if (now - lastToggle >= interval) { isOn = !isOn; lastToggle = now; }
+
+  const seen = isOn ? Math.pow(brightness / 255, 1 / 2.2) : 0;  // PWM 轉成眼睛看到的亮度
+  $('glow').style.opacity = seen * .7;
+  $('bulb').style.opacity = .18 + seen * .82;
+  turn('kB').setAttribute('transform', `rotate(${kB / 1023 * 270 - 135} 60 60)`);
+  turn('kS').setAttribute('transform', `rotate(${kS / 1023 * 270 - 135} 60 60)`);
+  $('dotB').setAttribute('cx', X(kB)); $('dotB').setAttribute('cy', yB(brightness));
+  $('dotS').setAttribute('cx', X(kS)); $('dotS').setAttribute('cy', yS(interval));
+  $('dotS').style.opacity = steady ? 0 : 1;
+  $('rB').textContent = kB; $('oB').textContent = brightness;
+  $('rS').textContent = kS; $('oS').textContent = steady ? '恆亮' : (interval / 1000).toFixed(2) + ' 秒切換一次';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script src="02-knob-inside.js"></script>
+</body>
+</html>

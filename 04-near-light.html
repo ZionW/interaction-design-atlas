@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>靠近時燈光漸亮｜互動設計圖鑑</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.stage { position: relative; height: 17rem; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.floor { position: absolute; inset: auto 0 4.25rem; border-top: 2px solid var(--room-2); }
+.lamp { position: absolute; left: 0; bottom: 4.25rem; width: 2.75rem; }
+.lamp svg, .person svg { display: block; width: 100%; }
+.glow { position: absolute; left: 1.375rem; bottom: 9.1rem; width: 30rem; height: 30rem; margin: 0 0 -15rem -15rem; border-radius: 50%; background: radial-gradient(closest-side, var(--led), transparent); opacity: 0; pointer-events: none; z-index: -1; }
+.track { position: absolute; left: 2.75rem; right: 1.5rem; bottom: 0; height: 100%; }
+.person { position: absolute; bottom: 4.25rem; width: 3rem; margin-left: -1.5rem; }
+.pin { position: absolute; bottom: 4.25rem; border-left: 1px dashed var(--room-muted); font-size: .8125rem; line-height: 1.3; color: var(--room-muted); white-space: nowrap; }
+.pin span { position: absolute; top: 0; left: .4rem; }
+#pinNear { height: 12rem; } #pinFar { height: 10.5rem; }
+.tick { position: absolute; bottom: 2.4rem; transform: translateX(-50%); font: .8125rem var(--mono); color: var(--room-muted); }
+#pos { position: absolute; bottom: .4rem; left: -.6rem; width: calc(100% + 1.2rem); margin: 0; }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+
+<header class="wrap">
+  <p class="book"><a href="index.html">互動設計圖鑑</a></p>
+  <h1>靠近時燈光漸亮</h1>
+  <p class="lead">用超音波感測器量距離。人越靠近，LED 越亮；離開後，燈慢慢變暗。</p>
+</header>
+
+<div class="demo">
+  <div class="wrap demo-grid">
+    <div class="view">
+      <div class="stage" id="stage">
+        <div class="glow" id="glow"></div>
+        <div class="floor"></div>
+        <div class="lamp" aria-hidden="true">
+          <svg viewBox="0 0 44 90"><path d="M12 34V18a10 10 0 0 1 20 0v16z" id="bulb" fill="var(--led)"/><path d="M9 34h26v6H9z" fill="var(--room-muted)"/><path d="M2 40h40v50H2z" fill="var(--room-2)"/><circle cx="14" cy="60" r="8" fill="var(--room-muted)"/><circle cx="31" cy="60" r="8" fill="var(--room-muted)"/><circle cx="14" cy="60" r="4" fill="var(--room)"/><circle cx="31" cy="60" r="4" fill="var(--room)"/></svg>
+        </div>
+        <div class="track" id="track">
+          <div class="pin" id="pinNear"><span>最亮</span></div>
+          <div class="pin" id="pinFar"><span>開始變亮</span></div>
+          <div class="person" id="person" aria-hidden="true"><svg viewBox="0 0 48 140"><circle cx="24" cy="15" r="13" fill="var(--room-ink)"/><path d="M8 50a16 16 0 0 1 32 0v36h-5v54H26V96h-4v44h-9V86H8z" fill="var(--room-ink)"/></svg></div>
+          <span class="tick" style="left:0">0</span><span class="tick" style="left:25%">50</span><span class="tick" style="left:50%">100</span><span class="tick" style="left:75%">150</span><span class="tick" style="left:100%">200</span>
+          <input type="range" id="pos" min="2" max="200" value="120" aria-label="人與感測器的距離，單位公分">
+        </div>
+      </div>
+      <p class="read"><span>距離 <output id="oCm">120</output> cm</span><span>LED 亮度 <output id="oB">0</output> / 255</span></p>
+      <canvas id="chart" role="img" aria-label="最近六秒的目標亮度與實際亮度"></canvas>
+      <p class="key"><i></i>實際亮度<i class="t"></i>距離算出的目標亮度</p>
+    </div>
+    <div class="controls">
+      <h2>拖動人物，再改改看參數</h2>
+      <div class="ctl"><label for="FAR_CM">開始變亮的距離 <output data-o="FAR_CM"></output></label><input type="range" id="FAR_CM" min="30" max="200" step="5" value="80"></div>
+      <div class="ctl"><label for="NEAR_CM">最亮的距離 <output data-o="NEAR_CM"></output></label><input type="range" id="NEAR_CM" min="5" max="100" step="5" value="10"></div>
+      <div class="ctl"><label for="FADE_MS">全暗到全亮的時間 <output data-o="FADE_MS"></output></label><input type="range" id="FADE_MS" min="100" max="4000" step="100" value="800"></div>
+      <div class="ctl"><label for="MIN_BRIGHTNESS">沒人時的亮度 <output data-o="MIN_BRIGHTNESS"></output></label><input type="range" id="MIN_BRIGHTNESS" min="0" max="100" step="5" value="0"></div>
+      <button type="button" id="reset">恢復預設值</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav aria-label="本頁內容"><ul>
+    <li><a href="#use">用在哪裡</a></li><li><a href="#wire">接線</a></li><li><a href="#code">程式</a></li><li><a href="#tune">調整參數</a></li><li><a href="#fix">沒反應時</a></li><li><a href="#task">練習</a></li><li><a href="#more">進階</a></li>
+  </ul></nav>
+
+  <section id="use" class="text">
+    <h2>用在哪裡</h2>
+    <p>適合讓人走近後才注意到的東西，例如展品照明、櫥窗、玄關燈。觀眾不需要按任何東西。</p>
+    <p>不適合當開關。燈光慢慢變化時，使用者很難判斷自己的動作有沒有成功，這種情況用按鈕比較清楚。</p>
+  </section>
+
+  <section id="wire">
+    <h2>材料與接線</h2>
+    <p class="text">零件都來自「黃信惠的瘋狂教室 Arduino 套件包」：Leonardo 相容板、超音波測距模組、LED 一顆、電阻一顆、麵包板和杜邦線。</p>
+    <div class="wire">
+      <svg viewBox="0 0 420 350" role="img" aria-labelledby="wt"><title id="wt">Leonardo 接超音波模組與 LED 的接線圖，內容與旁邊的表格相同</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path d="M130 75H300" stroke="var(--w-red)"/><path d="M130 110H300" stroke="var(--w-blue)"/><path d="M130 145H300" stroke="var(--w-green)"/><path d="M130 180H300" stroke="var(--w-black)"/>
+          <path d="M130 255H335V262" stroke="var(--w-orange)"/><path d="M130 315H335V308" stroke="var(--w-black)"/>
+        </g>
+        <rect x="14" y="30" width="116" height="306" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="28" y="54" font-weight="700">Leonardo</text>
+        <g text-anchor="end"><text x="118" y="80">5V</text><text x="118" y="115">8</text><text x="118" y="150">7</text><text x="118" y="185">GND</text><text x="118" y="260">9</text><text x="118" y="320">GND</text></g>
+        <rect x="300" y="30" width="106" height="174" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="312" y="54" font-weight="700">超音波模組</text>
+        <text x="312" y="80">VCC</text><text x="312" y="115">Trig</text><text x="312" y="150">Echo</text><text x="312" y="185">GND</text>
+        <rect x="185" y="246" width="60" height="18" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="215" y="237" text-anchor="middle">220Ω 電阻</text>
+        <path d="M322 262h26l-13 23z" fill="var(--led)" stroke="var(--ink)" stroke-width="1.5"/><path d="M322 285h26M335 285v23" stroke="var(--ink)" stroke-width="2.5"/>
+        <text x="356" y="266">長腳</text><text x="356" y="306">短腳</text><text x="356" y="286" font-weight="700">LED</text>
+      </svg>
+      <div>
+        <table>
+          <thead><tr><th scope="col">從 Leonardo</th><th scope="col">接到</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--w-red)"></span>5V</td><td>超音波 VCC</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-blue)"></span>8</td><td>超音波 Trig</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-green)"></span>7</td><td>超音波 Echo</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>超音波 GND</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-orange)"></span>9</td><td>電阻，再接 LED 長腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>LED 短腳</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note text" style="margin-top:1.5rem">
+      <p>先拔掉 USB 線再接線。圖上的腳位順序經過整理，和實際板子不同，請看板子上印的字。</p>
+      <p>找不到 220Ω 的電阻時，用 330Ω 到 1kΩ 也可以，只是燈會暗一點。LED 一定要串電阻。</p>
+    </div>
+  </section>
+
+  <section id="code">
+    <h2>程式</h2>
+    <div class="text">
+      <p>分三步上傳，每一步都先確認結果，再做下一步。這樣出問題時，你會知道是哪一段壞了。</p>
+      <p>在 Arduino IDE 的「工具 → 開發板」選 <strong>Arduino Leonardo</strong>，再到「工具 → 序列埠」選擇板子。</p>
+      <h3>第一步：讀到距離</h3>
+      <p>上傳後打開序列埠監控視窗，速率選 9600。手在感測器前移動，數字應該跟著變。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>量距離，顯示公分數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="near_1_distance" data-boards="leonardo">const int TRIG_PIN = 8;
+const int ECHO_PIN = 7;
+
+// 回傳公分數。沒收到回音時回傳 0
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+}
+
+void loop() {
+  Serial.println(readDistance());
+  delay(100);
+}
+</code></pre></div>
+    <p class="text">感測器送出聲波，聲音碰到物體再彈回來。來回一公分大約需要 58 微秒，所以把時間除以 58，就得到公分數。</p>
+
+    <div class="text"><h3>第二步：讓 LED 慢慢變亮</h3>
+      <p>這一步不使用感測器。LED 應該會反覆地漸亮、漸暗。</p></div>
+    <div class="codebox"><div class="codebar"><p>測試 LED 與腳位 9</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="near_2_led" data-boards="leonardo">const int LED_PIN = 9;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  for (int b = 0; b &lt;= 255; b++) {
+    analogWrite(LED_PIN, b);
+    delay(4);
+  }
+  for (int b = 255; b &gt;= 0; b--) {
+    analogWrite(LED_PIN, b);
+    delay(4);
+  }
+}
+</code></pre></div>
+    <p class="text"><code>analogWrite()</code> 讓 LED 快速開關。亮的時間佔得越多，看起來就越亮，數值從 0 到 255。這種做法叫 PWM，只有部分腳位可以用，板子上通常標有 <code>~</code>。</p>
+
+    <div class="text"><h3>第三步：用距離控制亮度</h3>
+      <p>標色的數字是參數，會跟著本頁上方的滑桿改變。先在上面調好，再複製。</p></div>
+    <div class="codebox"><div class="codebar"><p>完整程式，已套用你的參數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="near_3_final" data-boards="leonardo">const int TRIG_PIN = 8;
+const int ECHO_PIN = 7;
+const int LED_PIN = 9;
+
+// ---- 調整這四個數字 ----
+const int FAR_CM = <mark data-p="FAR_CM">80</mark>;          // 開始變亮的距離
+const int NEAR_CM = <mark data-p="NEAR_CM">10</mark>;         // 最亮的距離，要比 FAR_CM 小
+const int FADE_MS = <mark data-p="FADE_MS">800</mark>;        // 全暗到全亮的時間，1000 是一秒
+const int MIN_BRIGHTNESS = <mark data-p="MIN_BRIGHTNESS">0</mark>;   // 沒人時的亮度，0 到 255
+
+float brightness = 0;           // LED 現在的亮度
+float target = MIN_BRIGHTNESS;  // 想要到達的亮度
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+
+// 回傳公分數。沒收到回音時回傳 0
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+}
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  // 每 60 毫秒量一次距離，算出目標亮度
+  if (millis() - lastRead &gt;= 60) {
+    lastRead = millis();
+    int cm = readDistance();
+    if (cm == 0) cm = FAR_CM;  // 沒收到回音，當作沒有人
+    cm = constrain(cm, NEAR_CM, FAR_CM);
+    target = map(cm, NEAR_CM, FAR_CM, 255, MIN_BRIGHTNESS);
+  }
+
+  // 每次只往目標走一小步，燈光才不會跳動
+  unsigned long now = millis();
+  float amount = 255.0 * (now - lastStep) / FADE_MS;
+  lastStep = now;
+  if (brightness &lt; target) {
+    brightness = min(brightness + amount, target);
+  } else {
+    brightness = max(brightness - amount, target);
+  }
+  analogWrite(LED_PIN, (int)brightness);
+}
+</code></pre></div>
+    <p class="text">重點在 <code>target</code> 和 <code>brightness</code> 是兩個變數。距離只決定目標，LED 再逐步接近目標。上方圖表的虛線是目標，實線是 LED 的亮度，把「全暗到全亮的時間」拉長，就能看到兩條線分開。</p>
+  </section>
+
+  <section id="tune" class="text">
+    <h2>調整參數</h2>
+    <table>
+      <thead><tr><th scope="col">參數</th><th scope="col">改了會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><code>FAR_CM</code></td><td>數字越大，人在越遠的地方就會觸發。太大時，路過的人和對面的牆也會讓燈亮起。</td></tr>
+        <tr><td><code>NEAR_CM</code></td><td>和 <code>FAR_CM</code> 越接近，走幾步亮度就變化很多；差距越大，變化越平緩。</td></tr>
+        <tr><td><code>FADE_MS</code></td><td>200 以下幾乎立刻反應。2000 以上會明顯落後於人的動作。</td></tr>
+        <tr><td><code>MIN_BRIGHTNESS</code></td><td>設成 0，沒人時完全熄滅。設成 10 到 30，遠處的人也能看到這裡有東西。</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:1rem">網頁只能幫你找到大概的數字。請在實際擺放的位置，找另一個人走過去，再調一次。</p>
+  </section>
+
+  <section id="fix" class="text">
+    <h2>沒反應時</h2>
+    <dl>
+      <dt>無法上傳，或找不到序列埠</dt><dd>確認 USB 線能傳資料，有些線只能充電。再快速按兩下板子上的 RESET，趁序列埠重新出現時上傳。</dd>
+      <dt>距離一直是 0</dt><dd>檢查 Trig 和 Echo 有沒有接反，VCC 有沒有接到 5V。前方太空曠時也會得到 0，先放一本書在 30 公分處測試。</dd>
+      <dt>距離忽大忽小</dt><dd>毛衣、窗簾等柔軟表面會吸收聲音，斜面會把聲音彈到別處。先對著平整的硬紙板測試，確認感測器正常。</dd>
+      <dt>LED 完全不亮</dt><dd>把 LED 轉向，長腳要在電阻那一側。再確認電阻和 LED 的腳插在麵包板的同一排。</dd>
+      <dt>燈一直亮著</dt><dd>感測器可能照到桌面或牆壁。用第一步的程式看距離，再把感測器抬高，或把 <code>FAR_CM</code> 改小。</dd>
+    </dl>
+  </section>
+
+  <section id="task" class="text">
+    <h2>練習</h2>
+    <ol>
+      <li><strong>反過來：</strong>改成越靠近越暗。提示：看 <code>map()</code> 最後兩個數字。</li>
+      <li><strong>換材質：</strong>把 LED 放在描圖紙、布料、壓克力後面，各拍一張照片，比較光的擴散方式。</li>
+      <li><strong>分成三段：</strong>遠、中、近各用一種固定亮度，再和連續變化的版本比較，哪一種比較容易看懂？</li>
+    </ol>
+    <p>完成後，替它選一個真實的擺放地點，依現場距離重新設定四個參數。</p>
+  </section>
+
+  <details id="more">
+    <summary>進階筆記</summary>
+    <div class="text">
+      <h3>暗部不平順：gamma 校正</h3>
+      <p>PWM 數值加倍，看起來並不會亮一倍。人眼對暗處的變化較敏感，所以線性漸亮會有「一開始衝很快，後面沒什麼變」的感覺。輸出前先取 2.2 次方，亮度變化會比較均勻。</p>
+      <p>8 位元 PWM 做完 gamma 後，暗部只剩幾階，會看到跳動。ESP32 可以改用 12 位元（0 到 4095）。</p>
+      <h3>讀數偶爾跳掉：中位數濾波</h3>
+      <p>超音波的錯誤通常是單次的離譜數值。平均會被它拉走，取最近五次的中位數就能排除。代價是反應晚約兩次讀取，這裡是 120 毫秒左右。</p>
+      <h3>改用 ESP32</h3>
+      <p>ESP32 的腳位只能承受 3.3V，而 HC-SR04 的 Echo 會輸出 5V。Echo 要先經過分壓：Echo 接 1kΩ 到 GPIO 26，GPIO 26 再接 2kΩ 到 GND。下面的腳位以最常見的 ESP32 開發板為準，S3、C3 等型號要另外查腳位圖。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>ESP32：中位數、gamma、12 位元 PWM</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="near_4_esp32" data-boards="esp32">const int TRIG_PIN = 25;
+const int ECHO_PIN = 26;  // 必須先分壓到 3.3V
+const int LED_PIN = 27;
+
+const int FAR_CM = 80;
+const int NEAR_CM = 10;
+const int FADE_MS = 800;
+const float MIN_LEVEL = 0.0;  // 0.0 到 1.0，視覺上的亮度
+
+const int N = 5;
+int samples[N];
+int sampleIndex = 0;
+float level = 0;
+float target = MIN_LEVEL;
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+
+int readDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  int cm = pulseIn(ECHO_PIN, HIGH, 15000) / 58;
+  return cm == 0 ? FAR_CM : cm;
+}
+
+int median() {
+  int s[N];
+  memcpy(s, samples, sizeof(s));
+  for (int i = 1; i &lt; N; i++) {
+    for (int j = i; j &gt; 0 &amp;&amp; s[j - 1] &gt; s[j]; j--) {
+      int t = s[j];
+      s[j] = s[j - 1];
+      s[j - 1] = t;
+    }
+  }
+  return s[N / 2];
+}
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  analogWriteResolution(LED_PIN, 12);
+  for (int i = 0; i &lt; N; i++) samples[i] = FAR_CM;
+}
+
+void loop() {
+  if (millis() - lastRead &gt;= 60) {
+    lastRead = millis();
+    samples[sampleIndex] = readDistance();
+    sampleIndex = (sampleIndex + 1) % N;
+    float cm = constrain(median(), NEAR_CM, FAR_CM);
+    float closeness = (FAR_CM - cm) / (FAR_CM - NEAR_CM);
+    target = MIN_LEVEL + closeness * (1.0 - MIN_LEVEL);
+  }
+
+  unsigned long now = millis();
+  float amount = (float)(now - lastStep) / FADE_MS;
+  lastStep = now;
+  level = level &lt; target ? min(level + amount, target) : max(level - amount, target);
+  analogWrite(LED_PIN, (int)(pow(level, 2.2) * 4095));
+}
+</code></pre></div>
+    <div class="text">
+      <h3>放到展場</h3>
+      <ul class="b">
+        <li><strong>換感測器：</strong>衣物會吸收超音波。VL53L0X 這類雷射測距（ToF）模組對衣物較穩定，體積也小，但受強日光影響，量測距離約在 2 公尺以內。</li>
+        <li><strong>多人同時靠近：</strong>單顆感測器只會回報最近的反射物。要分辨左右或多人，就需要多顆，並且輪流觸發，避免收到彼此的回音。</li>
+        <li><strong>換成燈條：</strong>WS2812 全白時，每顆最多約 60mA，30 顆就接近 1.8A，不能由開發板供電。使用獨立 5V 電源，並把電源的 GND 和板子的 GND 接在一起。</li>
+        <li><strong>長時間運作：</strong>現場的牆、展台和反光面都會改變讀數。開展前記錄沒人時的距離，再決定 <code>FAR_CM</code>。</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<script src="common.js"></script>
+<script>
+const KEYS = ['FAR_CM', 'NEAR_CM', 'FADE_MS', 'MIN_BRIGHTNESS'];
+const unit = { FAR_CM: v => v + ' cm', NEAR_CM: v => v + ' cm', FADE_MS: v => (v / 1000).toFixed(1) + ' 秒', MIN_BRIGHTNESS: v => v };
+const P = {};
+const pct = cm => cm / 200 * 100 + '%';
+
+function sync(changed) {
+  // NEAR 必須小於 FAR，否則 Arduino 的 map() 會除以零
+  if (+$('NEAR_CM').value > +$('FAR_CM').value - 10) {
+    if (changed === 'NEAR_CM') $('FAR_CM').value = +$('NEAR_CM').value + 10;
+    else $('NEAR_CM').value = +$('FAR_CM').value - 10;
+  }
+  for (const k of KEYS) {
+    P[k] = +$(k).value;
+    document.querySelector(`[data-o=${k}]`).textContent = unit[k](P[k]);
+    document.querySelector(`[data-p=${k}]`).textContent = P[k];
+  }
+  $('pinNear').style.left = pct(P.NEAR_CM);
+  $('pinFar').style.left = pct(P.FAR_CM);
+}
+KEYS.forEach(k => $(k).addEventListener('input', () => sync(k)));
+$('reset').onclick = () => { KEYS.forEach(k => $(k).value = $(k).defaultValue); sync(); };
+
+// 拖動舞台任何位置都能移動人物；滑桿則供鍵盤操作
+const drag = e => {
+  const r = $('track').getBoundingClientRect();
+  $('pos').value = (e.clientX - r.left) / r.width * 200;
+};
+$('stage').addEventListener('pointerdown', e => {
+  if (e.target === $('pos')) return;
+  $('stage').setPointerCapture(e.pointerId); drag(e);
+});
+$('stage').addEventListener('pointermove', e => { if ($('stage').hasPointerCapture(e.pointerId)) drag(e); });
+
+// 與第三步的 Arduino 程式使用相同算法
+function targetFor(cm) {
+  cm = Math.min(Math.max(cm, P.NEAR_CM), P.FAR_CM);
+  return Math.trunc((cm - P.NEAR_CM) * (P.MIN_BRIGHTNESS - 255) / (P.FAR_CM - P.NEAR_CM)) + 255;
+}
+function approach(b, target, ms) {
+  const amount = 255 * ms / P.FADE_MS;
+  return b < target ? Math.min(b + amount, target) : Math.max(b - amount, target);
+}
+
+const cv = $('chart'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+const cLed = css.getPropertyValue('--led'), cDim = css.getPropertyValue('--room-muted');
+let brightness = 0, last = performance.now(), hist = [];
+function line(i, now, w, h) {
+  g.beginPath();
+  for (const p of hist) g.lineTo(w - (now - p[0]) / 6000 * w, h - 3 - p[i] / 255 * (h - 6));
+  g.stroke();
+}
+function frame(now) {
+  const cm = +$('pos').value, target = targetFor(cm);
+  brightness = approach(brightness, target, Math.max(0, now - last)); last = now;
+  const seen = Math.pow(brightness / 255, 1 / 2.2);  // PWM 轉成眼睛看到的亮度
+  $('glow').style.opacity = seen * .75;
+  $('bulb').style.opacity = .18 + seen * .82;
+  $('person').style.left = pct(cm);
+  $('oCm').textContent = cm;
+  $('oB').textContent = Math.floor(brightness);
+  hist.push([now, target, brightness]);
+  while (now - hist[0][0] > 6100) hist.shift();
+  const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = cDim; g.lineWidth = 1.5; g.setLineDash([5, 4]); line(1, now, w, h);
+  g.strokeStyle = cLed; g.lineWidth = 2.5; g.setLineDash([]); line(2, now, w, h);
+  requestAnimationFrame(frame);
+}
+
+sync(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

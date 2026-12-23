@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>環境變暗時自動亮燈｜互動設計圖鑑</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:root { --sky-day: oklch(82% 0.08 230); --sky-night: oklch(25% 0.05 265); --line-light: oklch(80% 0.1 220); }
+.stage { display: flex; justify-content: space-evenly; align-items: flex-end; gap: 1.5rem; padding: 1.75rem 0 1rem; max-width: 38rem; }
+.window { width: min(48%, 15rem); }
+.window svg, .lamp svg { display: block; width: 100%; }
+.lamp { position: relative; width: 7.5rem; }
+.glow { position: absolute; left: 33%; top: 38%; width: 26rem; height: 26rem; margin: -13rem 0 0 -13rem; border-radius: 50%; background: radial-gradient(closest-side, var(--led), transparent); opacity: 0; pointer-events: none; z-index: -1; }
+.lamp text { font: 13px var(--sans); fill: var(--room-muted); }
+.sky { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1.25rem; align-items: end; max-width: 38rem; margin-bottom: 1rem; }
+.sky label { display: block; font-size: .9375rem; }
+.sky input { width: 100%; margin: 0; }
+.key i.light { border-top: 3px solid var(--line-light); }
+.key i.on { margin-left: 1.25rem; }
+canvas { height: 8rem; }
+</style>
+</head>
+<body>
+<script src="site.js"></script>
+
+<header class="wrap">
+  <p class="book"><a href="index.html">互動設計圖鑑</a></p>
+  <h1>環境變暗時自動亮燈</h1>
+  <p class="lead">用光敏電阻量環境的亮度。變暗時 LED 亮起，變亮後 LED 熄滅。</p>
+</header>
+
+<div class="demo">
+  <div class="wrap demo-grid">
+    <div class="view">
+      <div class="stage" aria-hidden="true">
+        <div class="window"><svg viewBox="0 0 200 140"><rect x="4" y="4" width="192" height="126" id="sky"/><path d="M4 4h192v126H4zM100 4v126M4 67h192" fill="none" stroke="var(--room-muted)" stroke-width="5"/><path d="M0 135h200" stroke="var(--room-muted)" stroke-width="8"/></svg></div>
+        <div class="lamp"><div class="glow" id="glow"></div>
+          <svg viewBox="0 0 120 125"><path d="M31 70v30M49 70v30" stroke="var(--room-muted)" stroke-width="3"/><path d="M22 62V28a18 18 0 0 1 36 0v34z" id="bulb" fill="var(--led)"/><path d="M18 60h44v11H18z" fill="var(--room-muted)"/><path d="M0 100h120v5H0z" fill="var(--room-muted)"/><path d="M92 86v14M102 86v14" stroke="var(--room-muted)" stroke-width="3"/><circle cx="97" cy="76" r="12" fill="var(--room-ink)"/><path d="M89 72h16v4H89v4h16" fill="none" stroke="var(--room)" stroke-width="2"/><text x="97" y="121" text-anchor="middle">感測器</text></svg>
+        </div>
+      </div>
+      <div class="sky"><label for="ambient">環境光<input type="range" id="ambient" min="0" max="900" value="800"></label><button type="button" id="play">播放天黑到天亮</button></div>
+      <p class="read"><span>感測器讀數 <output id="oL">800</output></span><span>LED 亮度 <output id="oB">0</output> / 255</span></p>
+      <canvas id="chart" role="img" aria-label="最近十二秒的感測器讀數、開燈與關燈的界線，以及 LED 亮度"></canvas>
+      <p class="key"><i class="light"></i>感測器讀數<i class="on"></i>LED 亮度<i class="t"></i>開燈與關燈的界線</p>
+    </div>
+    <div class="controls">
+      <h2>調整環境光，再改改看參數</h2>
+      <div class="ctl"><label for="DARK_BELOW">讀數低於多少就開燈 <output data-o="DARK_BELOW"></output></label><input type="range" id="DARK_BELOW" min="50" max="700" step="10" value="400"></div>
+      <div class="ctl"><label for="GAP">要再亮多少才關燈 <output data-o="GAP"></output></label><input type="range" id="GAP" min="0" max="250" step="10" value="120"></div>
+      <div class="ctl"><label for="FADE_MS">全暗到全亮的時間 <output data-o="FADE_MS"></output></label><input type="range" id="FADE_MS" min="200" max="5000" step="100" value="1000"></div>
+      <div class="ctl"><label for="BRIGHTNESS">燈亮時的亮度 <output data-o="BRIGHTNESS"></output></label><input type="range" id="BRIGHTNESS" min="5" max="255" step="5" value="255"></div>
+      <button type="button" id="reset">恢復預設值</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav aria-label="本頁內容"><ul>
+    <li><a href="#use">用在哪裡</a></li><li><a href="#wire">接線</a></li><li><a href="#code">程式</a></li><li><a href="#tune">調整參數</a></li><li><a href="#fix">沒反應時</a></li><li><a href="#task">練習</a></li><li><a href="#more">進階</a></li>
+  </ul></nav>
+
+  <section id="use" class="text">
+    <h2>用在哪裡</h2>
+    <p>適合跟著環境自動運作的東西，例如小夜燈、櫥窗燈，或打開盒子才發亮的包裝。把感測器遮住也會觸發，所以能做成「用手蓋住」的互動。</p>
+    <p>不適合燈光常常變動的地方，例如有投影或舞台燈的展場。感測器分不出是天黑，還是有人剛好擋住光。</p>
+  </section>
+
+  <section id="wire">
+    <h2>材料與接線</h2>
+    <p class="text">零件都來自「黃信惠的瘋狂教室 Arduino 套件包」：Leonardo 相容板、光敏電阻一顆、10kΩ 電阻一顆、LED 一顆、LED 用的電阻一顆、麵包板和連接線。</p>
+    <div class="wire">
+      <svg viewBox="0 0 420 372" role="img" aria-labelledby="wt"><title id="wt">Leonardo 接光敏電阻與 LED 的接線圖，內容與旁邊的表格相同</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path d="M130 75H335V88" stroke="var(--w-red)"/><path d="M335 118V160" stroke="var(--w-blue)"/><path d="M130 140H335" stroke="var(--w-blue)"/><path d="M130 205H335V190" stroke="var(--w-black)"/>
+          <path d="M130 278H335V285" stroke="var(--w-orange)"/><path d="M130 338H335V331" stroke="var(--w-black)"/>
+        </g>
+        <circle cx="335" cy="140" r="6" fill="var(--w-blue)"/>
+        <rect x="14" y="30" width="116" height="328" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="28" y="54" font-weight="700">Leonardo</text>
+        <g text-anchor="end"><text x="118" y="80">5V</text><text x="118" y="145">A0</text><text x="118" y="210">GND</text><text x="118" y="283">9</text><text x="118" y="343">GND</text></g>
+        <circle cx="335" cy="103" r="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/><path d="M325 97h20v6h-20v6h20" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="326" y="158" width="18" height="34" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="358" y="108" font-weight="700">光敏電阻</text><text x="356" y="172">10kΩ</text><text x="356" y="190">電阻</text>
+        <rect x="185" y="269" width="60" height="18" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="215" y="260" text-anchor="middle">220Ω 電阻</text>
+        <path d="M322 285h26l-13 23z" fill="var(--led)" stroke="var(--ink)" stroke-width="1.5"/><path d="M322 308h26M335 308v23" stroke="var(--ink)" stroke-width="2.5"/>
+        <text x="356" y="289">長腳</text><text x="356" y="309" font-weight="700">LED</text><text x="356" y="329">短腳</text>
+      </svg>
+      <div>
+        <table>
+          <thead><tr><th scope="col">從 Leonardo</th><th scope="col">接到</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--w-red)"></span>5V</td><td>光敏電阻的一隻腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-blue)"></span>A0</td><td>光敏電阻的另一隻腳，以及 10kΩ 電阻的一端</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>10kΩ 電阻的另一端</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-orange)"></span>9</td><td>220Ω 電阻，再接 LED 長腳</td></tr>
+            <tr><td><span class="dot" style="background:var(--w-black)"></span>GND</td><td>LED 短腳</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note text" style="margin-top:1.5rem">
+      <p>先拔掉 USB 線再接線。光敏電阻不分方向，A0、光敏電阻和 10kΩ 電阻要插在麵包板的同一排。</p>
+      <p>找不到 10kΩ 電阻時，可以用套件的 10kΩ 可變電阻代替：只接兩隻外側腳，中間腳空著，不管轉到哪裡都是 10kΩ。</p>
+      <p>把 LED 和光敏電阻隔開至少 10 公分，或在中間立一張黑紙。原因會在第二步說明。</p>
+    </div>
+  </section>
+
+  <section id="code">
+    <h2>程式</h2>
+    <div class="text">
+      <p>在 Arduino IDE 的「工具 → 開發板」選 <strong>Arduino Leonardo</strong>，再到「工具 → 序列埠」選擇板子。</p>
+      <h3>第一步：量你所在的環境</h3>
+      <p>上傳後打開序列埠監控視窗，速率選 9600。越亮，數字越大。記下兩個數字：平常的亮度，以及你希望開燈時的亮度。可以關燈或拉上窗簾來量。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>顯示環境光的讀數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="dark_1_read" data-boards="leonardo">const int LIGHT_PIN = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println(analogRead(LIGHT_PIN));
+  delay(200);
+}
+</code></pre></div>
+    <p class="text">光敏電阻照到光時，電阻變小；變暗時，電阻變大。Arduino 只能量電壓，不能直接量電阻，所以要搭配一顆固定的 10kΩ 電阻，兩顆一起把 5V 分成兩段，A0 量到的就是中間的電壓。</p>
+
+    <div class="text"><h3>第二步：低於界線就開燈</h3>
+      <p>把 <code>400</code> 換成你在第一步記下的開燈亮度。接著用手慢慢靠近感測器，讓讀數停在界線附近，留意 LED 會不會閃動。</p></div>
+    <div class="codebox"><div class="codebar"><p>只有一條界線，會在臨界點閃動</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="dark_2_threshold" data-boards="leonardo">const int LIGHT_PIN = A0;
+const int LED_PIN = 9;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  if (analogRead(LIGHT_PIN) &lt; 400) {
+    digitalWrite(LED_PIN, HIGH);
+  } else {
+    digitalWrite(LED_PIN, LOW);
+  }
+  delay(200);
+}
+</code></pre></div>
+    <p class="text">閃動有兩個原因。讀數本來就會小幅跳動，在界線附近會一下高、一下低。另外，LED 亮起後會照到感測器，讀數變高，燈就熄滅；熄滅後讀數又變低，燈再亮起。把本頁上方的「要再亮多少才關燈」調到 0，再把環境光調到界線附近，就能看到這個現象。</p>
+
+    <div class="text"><h3>第三步：開燈和關燈用不同的界線</h3>
+      <p>低於 <code>DARK_BELOW</code> 才開燈，要再亮 <code>GAP</code> 以上才關燈。在兩條界線之間，燈保持原狀。標色的參數會跟著本頁上方的滑桿改變。</p></div>
+    <div class="codebox"><div class="codebar"><p>完整程式，已套用你的參數</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="dark_3_final" data-boards="leonardo">const int LIGHT_PIN = A0;
+const int LED_PIN = 9;
+
+// ---- 調整這四個數字 ----
+const int DARK_BELOW = <mark data-p="DARK_BELOW">400</mark>;  // 讀數低於多少就開燈
+const int GAP = <mark data-p="GAP">120</mark>;         // 要再亮多少才關燈
+const int FADE_MS = <mark data-p="FADE_MS">1000</mark>;    // 全暗到全亮的時間
+const int BRIGHTNESS = <mark data-p="BRIGHTNESS">255</mark>;  // 燈亮時的亮度，0 到 255
+
+bool lampOn = false;
+float brightness = 0;         // LED 現在的亮度
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  // 每 200 毫秒量一次
+  if (millis() - lastRead &gt;= 200) {
+    lastRead = millis();
+    int light = analogRead(LIGHT_PIN);
+    if (light &lt; DARK_BELOW) {
+      lampOn = true;
+    } else if (light &gt; DARK_BELOW + GAP) {
+      lampOn = false;
+    }
+    // 在兩條界線之間：什麼都不做，保持原狀
+  }
+
+  // 逐步接近目標亮度
+  float target = lampOn ? BRIGHTNESS : 0;
+  unsigned long now = millis();
+  float amount = 255.0 * (now - lastStep) / FADE_MS;
+  lastStep = now;
+  if (brightness &lt; target) {
+    brightness = min(brightness + amount, target);
+  } else {
+    brightness = max(brightness - amount, target);
+  }
+  analogWrite(LED_PIN, (int)brightness);
+}
+</code></pre></div>
+    <p class="text">冷氣也是這樣運作：溫度高於 27 度才啟動，低於 25 度才停止，不會在 26 度反覆開關。凡是用感測器決定開或關，都可以用兩條界線。</p>
+  </section>
+
+  <section id="tune" class="text">
+    <h2>調整參數</h2>
+    <table>
+      <thead><tr><th scope="col">參數</th><th scope="col">改了會怎樣</th></tr></thead>
+      <tbody>
+        <tr><td><code>DARK_BELOW</code></td><td>數字越大，天色還沒全暗就會開燈。每個地方的亮度不同，一定要用第一步量到的數字，不要直接用預設值。</td></tr>
+        <tr><td><code>GAP</code></td><td>太小，燈會在臨界點閃動。太大，天亮了燈還不關。先看 LED 亮起時讀數增加多少，再設得比它大一些。</td></tr>
+        <tr><td><code>FADE_MS</code></td><td>天色是慢慢變的，2000 以上看起來比較自然。用手遮住觸發時，改成 500 以下，使用者才知道有反應。</td></tr>
+        <tr><td><code>BRIGHTNESS</code></td><td>四周很暗，不必用到 255。調低也能減少照到感測器的光，<code>GAP</code> 可以跟著變小。</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:1rem">示意裡假設 LED 全亮時會讓讀數增加約 90。你的裝置會因為距離和角度而不同。</p>
+  </section>
+
+  <section id="fix" class="text">
+    <h2>沒反應時</h2>
+    <dl>
+      <dt>讀數一直是 0</dt><dd>光敏電阻沒有接到 5V，或光敏電阻和 A0 不在同一排。</dd>
+      <dt>讀數一直接近 1023</dt><dd>10kΩ 電阻沒有接到 GND。如果只有在很亮的地方才這樣，表示光線太強，換成 1kΩ 電阻。</dd>
+      <dt>遮住感測器，讀數變化很小</dt><dd>檢查是否把 220Ω 和 10kΩ 電阻拿反了。兩顆的色環不同，也可以對照套件的標示。</dd>
+      <dt>越暗，數字反而越大</dt><dd>光敏電阻和 10kΩ 電阻的位置對調了。改回接線圖的位置，或把程式裡的大於和小於對調。</dd>
+      <dt>燈一直亮著，不會關</dt><dd>用第一步的程式看平常的讀數，它必須大於 <code>DARK_BELOW</code> 加 <code>GAP</code>。</dd>
+      <dt>燈仍然一直閃動</dt><dd>LED 太靠近感測器。用黑紙隔開，或加大 <code>GAP</code>。</dd>
+    </dl>
+  </section>
+
+  <section id="task" class="text">
+    <h2>練習</h2>
+    <ol>
+      <li><strong>越暗越亮：</strong>不要只有開和關，改成環境越暗，LED 越亮。提示：用 <code>constrain()</code> 和 <code>map()</code>，參考旋鈕條目。</li>
+      <li><strong>擋住自己的光：</strong>用黑紙捲成小管套在感測器上，分別量套上前後，LED 亮起時讀數增加多少。</li>
+      <li><strong>打開才亮的盒子：</strong>把裝置放進盒子，打開時亮燈、關上時熄滅。條件和這個條目相反，要改哪一行？</li>
+    </ol>
+  </section>
+
+  <details id="more">
+    <summary>進階筆記</summary>
+    <div class="text">
+      <h3>有人走過就誤觸</h3>
+      <p>影子通常只有一兩秒，天黑則會持續。要求條件連續成立幾秒才切換，就能排除影子。下面的程式用這個方法，並保留兩條界線：前者處理時間上的干擾，後者處理讀數上的干擾，兩個問題不同。</p>
+      <h3>固定電阻怎麼選</h3>
+      <p>固定電阻和光敏電阻在臨界亮度時的阻值相近，讀數變化最明顯。室內昏暗處適合 10kΩ，明亮處或戶外適合 1kΩ 左右。</p>
+      <h3>改用 ESP32</h3>
+      <p>光敏電阻改接 <strong>3.3V，不能接 5V</strong>。讀數範圍變成 0 到 4095，界線要重新量。以最常見的 ESP32 開發板來說，類比輸入用 GPIO 32 到 39。</p>
+    </div>
+    <div class="codebox"><div class="codebar"><p>ESP32：條件連續成立五秒才切換</p><button type="button" class="copy">複製程式</button></div>
+<pre tabindex="0"><code data-sketch="dark_4_esp32" data-boards="esp32">const int LIGHT_PIN = 34;
+const int LED_PIN = 27;
+
+const int DARK_BELOW = 1600;  // ESP32 的讀數是 0 到 4095
+const int GAP = 480;
+const unsigned long HOLD_MS = 5000;  // 條件要連續成立多久
+const int FADE_MS = 2000;
+
+bool lampOn = false;
+unsigned long agreeSince = 0;  // 從什麼時候開始，讀數不再要求切換
+unsigned long lastRead = 0;
+unsigned long lastStep = 0;
+float level = 0;               // 0 到 1，視覺上的亮度
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  analogWriteResolution(LED_PIN, 12);
+}
+
+void loop() {
+  if (millis() - lastRead &gt;= 200) {
+    lastRead = millis();
+    int light = analogRead(LIGHT_PIN);
+    bool wantsChange = lampOn ? light &gt; DARK_BELOW + GAP : light &lt; DARK_BELOW;
+    if (!wantsChange) {
+      agreeSince = millis();   // 條件中斷，重新計時
+    } else if (millis() - agreeSince &gt;= HOLD_MS) {
+      lampOn = !lampOn;
+      agreeSince = millis();
+    }
+  }
+
+  unsigned long now = millis();
+  float amount = (float)(now - lastStep) / FADE_MS;
+  lastStep = now;
+  level = lampOn ? min(level + amount, 1.0f) : max(level - amount, 0.0f);
+  analogWrite(LED_PIN, (int)(pow(level, 2.2) * 4095));
+}
+</code></pre></div>
+    <div class="text">
+      <h3>放到展場</h3>
+      <ul class="b">
+        <li><strong>現場重新校正：</strong>展場的燈光和工作室不同，開展前一定要重量。可以加一顆可變電阻來調界線，現場就不必重新上傳程式。</li>
+        <li><strong>量測時先關燈：</strong>理論上可以短暫關掉 LED 再量，避開自己的光。但光敏電阻要幾十毫秒才會反應，觀眾會看到閃爍。要這樣做，改用反應較快的光電晶體。</li>
+        <li><strong>正式產品：</strong>光敏電阻通常含鎘，許多地區對電子產品有限制。量產時改用光電晶體，或直接輸出照度數值的 BH1750 模組。</li>
+        <li><strong>需要一致的裝置：</strong>同型號的光敏電阻彼此差異很大。一次做好幾台時，每台都要分別校正。</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<script src="common.js"></script>
+<script>
+const P = bindParams({ DARK_BELOW: v => v, GAP: v => v, FADE_MS: v => (v / 1000).toFixed(1) + ' 秒', BRIGHTNESS: v => v });
+
+// 以 10 毫秒為單位模擬第三步的 Arduino 程式
+const SELF_LIGHT = 90;  // LED 全亮時，照到感測器所增加的讀數（假設值）
+let t = 0, lastRead = 0, light = 800, lampOn = false, brightness = 0, hist = [], playing = -1;
+function tick() {
+  t += 10;
+  if (playing >= 0) {  // 十二秒內從天亮到天黑，再回到天亮
+    playing += 10;
+    $('ambient').value = 425 + 375 * Math.cos(playing / 12000 * 2 * Math.PI);
+    if (playing >= 12000) playing = -1;
+  }
+  if (t - lastRead >= 200) {
+    lastRead = t;
+    const noise = Math.round(Math.random() * 6 - 3);
+    light = Math.min(1023, Math.max(0, Math.round(+$('ambient').value + SELF_LIGHT * brightness / 255 + noise)));
+    if (light < P.DARK_BELOW) lampOn = true;
+    else if (light > P.DARK_BELOW + P.GAP) lampOn = false;
+  }
+  const target = lampOn ? P.BRIGHTNESS : 0, amount = 255 * 10 / P.FADE_MS;
+  brightness = brightness < target ? Math.min(brightness + amount, target) : Math.max(brightness - amount, target);
+  if (t % 50 === 0) hist.push([t, light, brightness]);
+  if (hist.length && t - hist[0][0] > 12100) hist.shift();
+}
+$('play').onclick = () => { playing = 0; };
+$('ambient').addEventListener('input', () => { playing = -1; });
+
+const cv = $('chart'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+const color = n => css.getPropertyValue(n);
+const cLed = color('--led'), cDim = color('--room-muted'), cLight = color('--line-light');
+function draw() {
+  const seen = Math.pow(brightness / 255, 1 / 2.2);  // PWM 轉成眼睛看到的亮度
+  $('glow').style.opacity = seen * .7;
+  $('bulb').style.opacity = .18 + seen * .82;
+  $('sky').style.fill = `color-mix(in oklch, var(--sky-day) ${$('ambient').value / 9}%, var(--sky-night))`;
+  $('oL').textContent = light;
+  $('oB').textContent = Math.floor(brightness);
+  const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const y = (v, max) => h - 3 - v / max * (h - 6);
+  g.strokeStyle = cDim; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+  for (const v of [P.DARK_BELOW, P.DARK_BELOW + P.GAP]) { g.beginPath(); g.moveTo(0, y(v, 1023)); g.lineTo(w, y(v, 1023)); g.stroke(); }
+  g.setLineDash([]); g.lineWidth = 2.5;
+  for (const [i, max, c] of [[2, 255, cLed], [1, 1023, cLight]]) {
+    g.strokeStyle = c; g.beginPath();
+    for (const p of hist) g.lineTo(w - (t - p[0]) / 12000 * w, y(p[i], max));
+    g.stroke();
+  }
+}
+let simulatedTo = performance.now();
+function frame(now) {
+  // 分頁切到背景後回來，最多補一秒
+  if (now - simulatedTo > 1000) simulatedTo = now - 1000;
+  while (now - simulatedTo >= 10) { tick(); simulatedTo += 10; }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
