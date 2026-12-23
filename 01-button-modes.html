@@ -251,6 +251,7 @@ void loop() {
       <p>短按要等到放開才能判定，因為按下的當下還不知道會不會變成長按。所以短按的反應會比原本慢一點。長按則在時間到的那一刻就執行，不必等放開，使用者才知道已經成立。</p>
       <p>雙擊還會再多一段等待：第一下放開後，要先等約 250 毫秒，確定沒有第二下，才能執行單擊。單擊很重要時，不要加雙擊。</p>
       <h3>改用 ESP32</h3>
+      <p>第一次使用 ESP32，請先看<a href="boards.html#esp32">特色與注意事項</a>。</p>
       <p>接法相同，按鈕仍然接到 GND。以最常見的 ESP32 開發板來說，GPIO 34 到 39 沒有內建上拉電阻，不能直接用 <code>INPUT_PULLUP</code>；GPIO 0、2、12、15 會影響開機，也不要接按鈕。</p>
     </div>
     <div class="codebox"><div class="codebar"><p>ESP32：短按換模式，長按關燈</p><button type="button" class="copy">複製程式</button></div>

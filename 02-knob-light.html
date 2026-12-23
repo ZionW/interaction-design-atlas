@@ -261,6 +261,7 @@ void loop() {
       <h3>讀數跳動</h3>
       <p>直接用來控制 LED 時，跳動 1 或 2 看不出來。用來顯示數字、控制伺服馬達或送到電腦時就會很明顯。先平滑，再設一個門檻：變化夠大才更新。門檻太大，慢慢轉時會一格一格跳。</p>
       <h3>改用 ESP32</h3>
+      <p>第一次使用 ESP32，請先看<a href="boards.html#esp32">特色與注意事項</a>。</p>
       <p>外側腳改接 <strong>3.3V，不能接 5V</strong>。讀數變成 0 到 4095，而且接近兩端時不太準。以最常見的 ESP32 開發板來說，類比輸入要用 GPIO 32 到 39，其他類比腳位在開啟 Wi-Fi 時無法正常讀取。</p>
     </div>
     <div class="codebox"><div class="codebar"><p>ESP32：平滑、門檻、依感覺換算</p><button type="button" class="copy">複製程式</button></div>

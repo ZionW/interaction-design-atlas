@@ -303,6 +303,7 @@ void loop() {
       <h3>加速和減速</h3>
       <p>固定速度的動作，開始和停止都很突然，長指針會晃動。下面的程式改用臨界阻尼的彈簧公式：離目標越遠拉力越大，並用阻力抵消晃動。<code>RESPONSE</code> 越大，反應越快。</p>
       <h3>改用 ESP32</h3>
+      <p>第一次使用 ESP32，請先看<a href="boards.html#esp32">特色與注意事項</a>。</p>
       <p>伺服馬達的紅線接 5V（VIN），訊號線可以直接接 3.3V 的 GPIO。超音波的 Echo 要先分壓：Echo 接 1kΩ 到 GPIO 26，GPIO 26 再接 2kΩ 到 GND。這段程式直接用 LEDC 產生脈衝，不需要另外安裝程式庫，適用於 ESP32 開發板套件 3.0 以上。</p>
     </div>
     <div class="codebox"><div class="codebar"><p>ESP32：中位數、加減速、停止後關閉訊號</p><button type="button" class="copy">複製程式</button></div>

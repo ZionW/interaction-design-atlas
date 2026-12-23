@@ -272,6 +272,7 @@ void loop() {
       <h3>讀數偶爾跳掉：中位數濾波</h3>
       <p>超音波的錯誤通常是單次的離譜數值。平均會被它拉走，取最近五次的中位數就能排除。代價是反應晚約兩次讀取，這裡是 120 毫秒左右。</p>
       <h3>改用 ESP32</h3>
+      <p>第一次使用 ESP32，請先看<a href="boards.html#esp32">特色與注意事項</a>。</p>
       <p>ESP32 的腳位只能承受 3.3V，而 HC-SR04 的 Echo 會輸出 5V。Echo 要先經過分壓：Echo 接 1kΩ 到 GPIO 26，GPIO 26 再接 2kΩ 到 GND。下面的腳位以最常見的 ESP32 開發板為準，S3、C3 等型號要另外查腳位圖。</p>
     </div>
     <div class="codebox"><div class="codebar"><p>ESP32：中位數、gamma、12 位元 PWM</p><button type="button" class="copy">複製程式</button></div>

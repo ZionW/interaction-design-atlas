@@ -19,11 +19,13 @@ const ENTRIES = [
   [11, 3, '手機控制燈光', 'ESP32（需加購）', '', PHONE + '<path d="M50 24q6 8 0 16"/><g transform="translate(24 0)">' + LED + '</g>'],
   [12, 3, '兩個裝置互相觸發', 'ESP32 兩片（需加購）', '', '<rect x="14" y="18" width="30" height="28" rx="3"/><rect x="76" y="18" width="30" height="28" rx="3"/><path d="M52 27h16m-4-4 4 4-4 4M68 38H52m4-4-4 4 4 4"/>'],
 ];
+// 不分類的說明頁：[檔名, 名稱, 內容]
+const GUIDES = [['boards.html', '認識 Arduino 與 ESP32', '特色、腳位、注意事項']];
 const picture = e => `<svg viewBox="0 0 120 64" fill="none" stroke="#2a2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e[5]}</svg>`;
 const inGroup = n => ENTRIES.filter(e => e[1] === n);
 
 {
-  const root = document.documentElement, here = decodeURIComponent(location.pathname.split('/').pop()), current = ENTRIES.find(e => e[4] && e[4] === here);
+  const root = document.documentElement, here = decodeURIComponent(location.pathname.split('/').pop()), current = ENTRIES.find(e => e[4] && e[4] === here), guide = GUIDES.find(g => g[0] === here);
   try { if (localStorage.atlasSkin) root.dataset.skin = localStorage.atlasSkin; } catch {}
   const done = ENTRIES.filter(e => e[4]), at = done.indexOf(current), no = n => String(n).padStart(2, '0');
   const item = e => {
@@ -34,11 +36,11 @@ const inGroup = n => ENTRIES.filter(e => e[1] === n);
   let html = `<p id="ai" role="note">本站內容由 AI 生成，可能會有錯誤。程式已通過編譯，尚未逐一接線實測。接線前請拔掉 USB 線，並核對零件說明。</p>
 <div class="site" role="banner"><div><p class="name"><a href="index.html">互動設計圖鑑</a></p><p class="sub">Arduino 與 ESP32，共 ${ENTRIES.length} 個條目，已完成 ${done.length} 個</p></div>
 <button type="button" id="skin">圖鑑機風格</button>
-<nav class="tabs" aria-label="分類"><a href="index.html"${current ? '' : ' aria-current="page"'}>總清單</a>${GROUPS.map((g, i) => `<a data-k="${i + 1}" href="index.html#g${i + 1}"${current?.[1] === i + 1 ? ' aria-current="true"' : ''}>${g}</a>`).join('')}</nav></div>`;
-  if (current) {
+<nav class="tabs" aria-label="分類"><a href="index.html"${current || guide ? '' : ' aria-current="page"'}>總清單</a><a href="boards.html"${guide ? ' aria-current="page"' : ''}>開發板介紹</a>${GROUPS.map((g, i) => `<a data-k="${i + 1}" href="index.html#g${i + 1}"${current?.[1] === i + 1 ? ' aria-current="true"' : ''}>${g}</a>`).join('')}</nav></div>`;
+  if (current || guide) {
     document.body.classList.add('entry');
-    html += `<nav class="side" aria-label="條目">${GROUPS.map((g, i) => `<h2>${g}</h2>${inGroup(i + 1).map(item).join('')}`).join('')}</nav>
-<nav class="step" aria-label="換條目"><a href="index.html">回總清單</a>${link(done[at - 1], '上一個')}${link(done[at + 1], '下一個')}</nav>`;
+    html += `<nav class="side" aria-label="條目"><h2>開始之前</h2>${GUIDES.map(g => `<a href="${g[0]}"${g === guide ? ' aria-current="page"' : ''}><i></i>${g[1]}<small>${g[2]}</small></a>`).join('')}${GROUPS.map((g, i) => `<h2>${g}</h2>${inGroup(i + 1).map(item).join('')}`).join('')}</nav>
+<nav class="step" aria-label="換條目"><a href="index.html">回總清單</a>${guide ? link(done[0], '第一個條目') : link(done[at - 1], '上一個') + link(done[at + 1], '下一個')}</nav>`;
   }
   document.body.insertAdjacentHTML('afterbegin', html);
   const button = document.getElementById('skin'), show = () => button.setAttribute('aria-pressed', root.dataset.skin === 'dex');

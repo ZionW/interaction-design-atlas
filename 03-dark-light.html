@@ -242,6 +242,7 @@ void loop() {
       <h3>固定電阻怎麼選</h3>
       <p>固定電阻和光敏電阻在臨界亮度時的阻值相近，讀數變化最明顯。室內昏暗處適合 10kΩ，明亮處或戶外適合 1kΩ 左右。</p>
       <h3>改用 ESP32</h3>
+      <p>第一次使用 ESP32，請先看<a href="boards.html#esp32">特色與注意事項</a>。</p>
       <p>光敏電阻改接 <strong>3.3V，不能接 5V</strong>。讀數範圍變成 0 到 4095，界線要重新量。以最常見的 ESP32 開發板來說，類比輸入用 GPIO 32 到 39。</p>
     </div>
     <div class="codebox"><div class="codebar"><p>ESP32：條件連續成立五秒才切換</p><button type="button" class="copy">複製程式</button></div>

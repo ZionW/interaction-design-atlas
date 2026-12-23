@@ -153,7 +153,7 @@ details[open] { padding-bottom: 2rem; }
   :is(#skin, .step a, .controls button, .copy):hover { background: var(--sink); }
   :is(#skin, .step a, .controls button, .copy):active { transform: translateY(2px); box-shadow: 0 1px var(--out); }
   .side i { border-radius: 50%; }
-  .side small::before { content: "No." attr(data-no) "  "; font-family: var(--mono); font-weight: 700; }
+  .side small[data-no]::before { content: "No." attr(data-no) "  "; font-family: var(--mono); font-weight: 700; }
   .demo { border-bottom: 4px solid var(--rim); }
   .ctl { background: var(--key); border: 2px solid var(--rim); }
   .ctl output { font-family: var(--mono); }
@@ -161,7 +161,7 @@ details[open] { padding-bottom: 2rem; }
   main h2 { border-bottom: 3px solid var(--rim); padding-bottom: .35rem; }
   main .card { border: 2px solid var(--rim); border-left: 8px solid var(--k, var(--rim)); border-radius: 14px 14px 26px 14px; background: var(--key); padding: .75rem; }
   main a.card:hover { background: var(--c-soft); }
-  .card::before { content: "No." attr(data-no); grid-column: 1 / -1; font: 700 .8125rem/1 var(--mono); color: var(--muted); }
+  .card[data-no]::before { content: "No." attr(data-no); grid-column: 1 / -1; font: 700 .8125rem/1 var(--mono); color: var(--muted); }
   .card svg { border: 2px solid #3b3340; border-radius: 8px; background: var(--lcd); }
 }
 [data-k="1"] { --k: #1864ab; } [data-k="2"] { --k: #2b6e1f; } [data-k="3"] { --k: #a61e4d; }
