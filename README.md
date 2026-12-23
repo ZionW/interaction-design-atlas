@@ -4,7 +4,9 @@
 
 > **本站內容由 AI 生成，可能會有錯誤。程式已通過編譯，尚未逐一接線實測。接線前請拔掉 USB 線，並核對零件說明。**
 
-直接用瀏覽器開啟 `index.html` 就能看，不需要安裝。
+網站：**https://zionw.github.io/interaction-design-atlas/**
+
+也可以下載後直接用瀏覽器開啟 `index.html` 就能看，不需要安裝。
 
 ## 已完成的條目
 
